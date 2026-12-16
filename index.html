@@ -373,6 +373,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
         <li><b>Click any aircraft</b> to see its filed route and every radio call it has made, and to call it on <b>Guard 121.5</b>.</li>
         <li>Now and then a track quietly stops following air traffic control and <b style="color:var(--hot)">turns red</b>. Spot it yourself, or wait until <b>Swiss Radar phones you</b> about it — spotting it first earns a bonus.</li>
         <li>Click the red track to act: guard call, <b>scramble fighters</b>, signals, flares and — only with authorization — <b>give the order to fire</b> or <b>fire a ground-to-air missile</b>. If they answer on 121.5, you can <b>talk</b> to them.</li>
+        <li>You can <b>brief the Head of DDPS</b> (or, for enemy aircraft, the Air Force commander) at any time. Once briefed, <b>ask for permission</b> to use force: the decision comes fast, but it is only granted when every condition is met.</li>
         <li>Sure it is <b>not a threat</b> — only a radio failure, say? <b>Brief and hand it over</b> to Swiss Radar, the next controller across the border or the neighbouring country's air defence. Hand over the wrong aircraft and it comes back to you.</li>
         <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
@@ -381,7 +382,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
       </ul>
       <p>The shift runs until you end it, and the light fades into night as it goes on. Read the radio history: the clues to what's really going on are often in there.</p>
     </details>
-    <p class="note">Keys: G guard call · S scramble · W wing-rock signals · F flares · A authorization · B brief and hand over · D stand down · H hint · C centre · M mission · 1–4 speed · Space pause. On a phone, pinch to zoom.</p>
+    <p class="note">Keys: G guard call · S scramble · W wing-rock signals · F flares · A brief the decision-maker, then ask for permission · B brief and hand over · D stand down · H hint · C centre · M mission · 1–4 speed · Space pause. On a phone, pinch to zoom.</p>
     <p class="note">Turn your volume up. Real airlines with their radio callsigns and registration series, real beacons, airports and Swiss Radar frequencies. Every incident and every enemy is fictional; procedures and timings are simplified.</p>
     <button class="big" id="startBtn">Start shift</button>
   </div>
@@ -1203,7 +1204,7 @@ function onIntercept(f){
   mil(f,r);act(`${f.pair.cs} intercepted: ${r}`);sfx.chime();camShow('icpt',f,{ac:a});
   if(isFA(k))later(rnd(10,16),()=>{if(I.done)return;if(['faSquawk','faLate','faWeather'].includes(k)){I.answered=true;if(k==='faSquawk'&&a.realSqk)a.sqk=a.realSqk;xmit(a,a.tel,`Swiss Air Force, ${a.tel} on guard — all normal here, sorry for the trouble.`,'ac',{ops:true})}
     else mil(f,k==='faBalloon'?'It is a weather balloon. Nothing to do here.':k==='faGlider'?'Just a glider. He is turning out of the zone.':'They look perfectly normal.');act('The pair found nothing wrong.');settle(I,'intercept','The fighters found nothing wrong.');later(8,()=>resolve('intercept',I))});
-  if(!benignTruth(k)&&!isEnemy(k)&&Math.random()<.4)later(rnd(14,22),()=>{if(I.done||I.settled||I.auth!=='none')return;(I.advice||(I.advice=[])).push({who:ADV.lo,txt:'Now is your chance. Get the authorization — just in case.',st:'hawk'});log('adv',ADV.lo,'Now is your chance. Get the authorization — just in case.',true)});
+  if(!benignTruth(k)&&!isEnemy(k)&&Math.random()<.4)later(rnd(14,22),()=>{if(I.done||I.settled||I.auth!=='none')return;(I.advice||(I.advice=[])).push({who:ADV.lo,txt:'Now is your chance. Brief the minister and get the authorization — just in case.',st:'hawk'});log('adv',ADV.lo,'Now is your chance. Brief the minister and get the authorization — just in case.',true)});
   if(k==='enemyProbe')later(rnd(9,15),()=>{if(I.done||I.sig)return;if(Math.random()<.55){I.lock=true;sfx.rwr();mil(f,pick(['Spike, spike! The lead has a radar lock on us. Holding — say intentions.','They are locking us up! Radar lock from the lead fighter. No weapons released.']));act('The foreign lead locked its radar on the Swiss pair — a provocation, not an attack.')}else{mil(f,'They have seen us. The lead is looking straight at us. Holding formation.')}});
   if(k==='enemyStrike')later(5,()=>{if(I.done)return;const th=threatInfo(I);mil(f,`No reaction. Still descending${th?`, heading for ${th.z.short}`:''}. Request clearance to engage!`);act('The pair asked for clearance to engage.')});
   if(k==='wrongfreq')later(15,()=>{if(I.done)return;I.answered=true;xmit(a,a.tel,`Swiss Air Force, ${a.tel} on guard — sorry, wrong frequency. Contacting Swiss Radar.`,'ac',{ops:true});act('Seeing the fighters, the crew called on guard.');settle(I,'intercept','The crew saw the fighters and is back on the radio.');later(8,()=>resolve('intercept',I))});
@@ -1242,14 +1243,29 @@ function authChecks(I){const th=threatInfo(I),a=I.ac;
   if(I.kind==='enemyRecon')return [[!!I.icpt||!!inGbad(a),'Identified as unmanned (by fighters or ground air defence sensors)'],[inCH(a),'Inside Swiss airspace']];
   if(I.kind==='enemyStrike')return [[I.guard>0,'Warning given on 121.5'],[!!I.icpt||!!inGbad(a),'Identified as armed (by fighters or ground air defence sensors)'],[!!th,'Heading for a protected or military site']];
   return [[I.guard>0,'Radio contact tried on 121.5'],[!!I.icpt,'Intercepted and identified'],[I.sig===-1,'Intercept signals ignored'],[I.flr===-1,'Warning flares ignored'],[!!th||I.ac.sqk==='7500'||!!I.hostileWord,'Heading for a protected area, squawking 7500, or hostile words on the radio']]}
+const authShort=I=>isEnemy(I.kind)?'Air Force commander':'Head of DDPS';
+// step 1: brief the decision-maker early — possible at any time, no decision asked yet
+function briefAuth(){
+  const I=I_();if(!I||I.brief)return;engage();
+  const who=authority(I),en=isEnemy(I.kind),slow=!en&&S.trust<30;I.brief='busy';
+  log('aoc','Operations',en?pick([`Operations to the ${who}: pre-alert. Hostile contact over Switzerland, briefing you now so you can decide fast.`,`Briefing the ${who} on a hostile contact. No decision needed yet.`]):pick([`Operations to the ${who}: pre-alert. We have a track that is not following air traffic control. Briefing you now, no decision needed yet.`,`Briefing the ${who}: possible renegade, situation still unclear. We will ask for a decision if it gets that far.`]),true);
+  act(`Started briefing the ${who}.`);
+  if(slow)later(6,()=>{if(!I.done)log('gov',who,'Trust in your judgement is low, so the minister wants the full picture. This will take a while.',true)});
+  later(en?6:slow?32:18,()=>{if(I.done)return;I.brief='done';I.briefAt=S.t;
+    const miss=authChecks(I).filter(c=>!c[0]).map(c=>c[1].toLowerCase());
+    const txt=miss.length?pick([`Understood. I am staying on the line. Before I can authorize force I need: ${miss.join('; ')}.`,`Thank you. Keep me informed. For a decision on force I still need: ${miss.join('; ')}.`]):'Understood. I am on the line. If you ask me now, you will have my decision right away.';
+    log('gov',who,txt,true);act(`Briefed the ${who}.`);sfx.pickup();buildInc()});
+  buildInc();
+}
+// step 2: once briefed, ask for permission — the decision comes quickly
 function requestAuth(){
-  const I=I_();if(!I||I.auth==='pending'||I.auth==='granted')return;engage();
+  const I=I_();if(!I||I.brief!=='done'||I.auth==='pending'||I.auth==='granted')return;engage();
   const who=authority(I),en=isEnemy(I.kind);
-  I.auth='pending';log('aoc','Operations',pick([`Requesting authorization to use force from the ${who}.`,`Operations to the ${who}: we need a decision on the use of force.`,`Patching through to the ${who} for authorization.`]),true);act(`Requested authorization to use force from the ${who}.`);
-  const slow=!en&&S.trust<30;if(slow)later(8,()=>log('gov',who,'Trust in your judgement is low, so the minister wants more information before deciding. Stand by.',true));
-  later(en?12:slow?52:35,()=>{if(I.done)return;const miss=authChecks(I).filter(c=>!c[0]).map(c=>c[1]);
+  I.auth='pending';log('aoc','Operations',pick([`${who}, Operations: we request permission to use force.`,`Operations to the ${who}: we need your decision on the use of force now.`]),true);act(`Asked the ${who} for permission to use force.`);
+  const slow=!en&&S.trust<30;if(slow)later(5,()=>{if(!I.done)log('gov',who,'Trust in your judgement is low. Give me a moment to check this myself.',true)});
+  later(en?4:slow?22:8,()=>{if(I.done)return;const miss=authChecks(I).filter(c=>!c[0]).map(c=>c[1]);
     if(!miss.length){I.auth='granted';log('gov',who,en?pick(['Engage. Defend Swiss airspace.','Cleared to engage. Keep it away from towns if you can.','Authorization granted. Bring it down.']):pick(['Authorization granted. Use of force as a last resort.','You have my authorization. Only if there is no other way.','Granted. I hope you will not need it.']),true);act(`The ${who} granted authorization to use force.`);sfx.granted()}
-    else{I.auth='denied';I.denied=miss;log('gov',who,I.kind==='enemyProbe'&&I.lock?'Denied. A radar lock is not an attack. Hold fire and show them the way out.':`Denied. Missing: ${miss.join('; ').toLowerCase()}.`,true);act(`Authorization denied — missing: ${miss.join('; ').toLowerCase()}.`);sfx.denied()}
+    else{I.auth='denied';I.denied=miss;log('gov',who,I.kind==='enemyProbe'&&I.lock?'Denied. A radar lock is not an attack. Hold fire and show them the way out.':`Denied. Missing: ${miss.join('; ').toLowerCase()}. Ask me again when you have it.`,true);act(`Authorization denied — missing: ${miss.join('; ').toLowerCase()}.`);sfx.denied()}
     buildInc()});buildInc();
 }
 const inGbad=a=>GBAD.find(g=>dist(g,a)<g.r);
@@ -2104,7 +2120,10 @@ function buildInc(){
   const a=I.ac,f=I.f;
   const anyPair=PAIRS.some(p=>p.state==='ready')||S.fighters.some(x=>(x.state==='rtb'||x.state==='cap')&&!x.gone&&!x.bingo);
   const dot=c=>`<span class="dot ${c}"></span>`;const g=inGbad(a);
-  const authSt=I.auth==='pending'?`The ${authority(I)} is being briefed…`:I.auth==='granted'?(isEnemy(I.kind)?'Granted — engage':'Granted — use of force as a last resort'):I.auth==='denied'?`Denied. Missing: ${I.denied.join('; ').toLowerCase()}`:
+  const authMiss=authChecks(I).filter(c=>!c[0]).map(c=>c[1].toLowerCase()),aWho=authShort(I);
+  const authSt=I.auth==='pending'?`Asking the ${aWho} for a decision…`:I.auth==='granted'?(isEnemy(I.kind)?'Granted — engage':'Granted — use of force as a last resort'):I.auth==='denied'?(authMiss.length?`Denied. Still needed: ${authMiss.join('; ')}`:'Denied earlier — everything needed is there now. Ask again'):
+    I.brief==='busy'?`Briefing the ${aWho}…`:I.brief==='done'?(authMiss.length?`${aWho} on the line. Still needed: ${authMiss.join('; ')}`:`${aWho} on the line. Everything needed is there — you can ask now`):
+    (I.kind==='enemyProbe'?'Needs a warning, an identification and a hostile act':I.kind==='enemyRecon'?'Needs an identification inside Swiss airspace':I.kind==='enemyStrike'?'Needs a warning on 121.5, an identification and a target':'Needs: radio attempt, intercept, signals and flares ignored, and a threat')+'. Brief early, so the decision comes fast';
     I.kind==='enemyProbe'?'Needs a warning, an identification and a hostile act':I.kind==='enemyRecon'?'Needs an identification inside Swiss airspace':I.kind==='enemyStrike'?'Needs a warning on 121.5, an identification and a target':'Needs: radio attempt, intercept, signals and flares ignored, and a threat';
   const fireF=I.auth==='granted'&&f&&f.state==='escort'&&!I.fired,fireG=I.auth==='granted'&&g&&!I.fired;
   const sc=settledCode(I),prog=!sc&&(I.talked||I.kind==='hijackNeg'&&I.flr===2)?`Complying: they agreed to land at ${a.apt?a.apt.name:'an airport'}. The hijackers are still on board — keep your fighters alongside until it lands.`:'';
@@ -2121,13 +2140,13 @@ function buildInc(){
    <li>${dot(I.scr?(I.icpt?'ok':'run'):'')}${f?`<div class="qra" id="qra"></div>`:`<button class="act mil" id="bScr" title="Key: S" ${anyPair&&!sc?'':'disabled'}>Scramble fighters…</button>`}<div class="st">${f?'':anyPair?'Opens the scramble order':'No pair ready — back on alert soon'}</div></li>
    <li>${dot(I.sig===2?'ok':I.sig===-1?'bad':I.sig?'run':'')}<button class="act" id="bSig" title="Key: W" ${!I.icpt||I.sig||I.pending||!f||f.state!=='escort'?'disabled':''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt||!f||f.state!=='escort'&&!I.sig?'Needs fighters alongside':I.sig===2?'Complying':I.sig===-1?'Ignored':''}</div></li>
    <li>${dot(I.flr===2?'ok':I.flr===-1?'bad':I.flr?'run':'')}<button class="act" id="bFlr" title="Key: F" ${I.sig!==-1||I.flr||I.pending||!f||f.state!=='escort'?'disabled':''}>Fire warning flares</button><div class="st">${I.sig!==-1&&!I.flr?'Only after signals are ignored':I.flr===2?'Complying':I.flr===-1?'Ignored':''}</div></li>
-   <li>${dot(I.auth==='granted'?'ok':I.auth==='denied'?'bad':I.auth==='pending'?'run':'')}<button class="act" id="bAuth" title="Key: A" ${I.auth==='pending'||I.auth==='granted'?'disabled':''}>Request authorization to use force</button><div class="st">${esc(authSt)}</div></li>
+   <li>${dot(I.auth==='granted'?'ok':I.auth==='denied'?'bad':I.auth==='pending'||I.brief==='busy'?'run':I.brief==='done'?'ok':'')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief||sc?'disabled':''}>${I.brief==='done'?`${aWho} briefed ✓`:I.brief==='busy'?'Briefing…':`Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief!=='done'||I.auth==='pending'||I.auth==='granted'?'disabled':''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
    <li>${dot(I.fired?'bad':'')}<div class="two"><button class="act red ${I.armed==='f'?'arm':''}" id="bFireF" ${fireF?'':'disabled'}>${I.armed==='f'?'Confirm: fire':'Give order to fire'}</button><button class="act red ${I.armed==='g'?'arm':''}" id="bFireG" ${fireG?'':'disabled'}>${I.armed==='g'?'Confirm: launch':'Fire ground-to-air missile'}</button></div>
      <div class="st">${I.fired?'Weapon released':I.auth!=='granted'?'Locked until authorization is granted':`${f&&f.state==='escort'?'Fighters in position':'Fighters not in position'} · ${g?`within ${g.name} range`:'outside ground air defence range'}`}</div></li>
    <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>
   </ol>`;
   if($('#bHint'))$('#bHint').onclick=askHint;
-  $('#bGuard').onclick=()=>guard('contact');if($('#bScr'))$('#bScr').onclick=openScramble;$('#bSig').onclick=signals;$('#bFlr').onclick=flares;$('#bAuth').onclick=requestAuth;$('#bHo').onclick=openHandover;$('#bSd').onclick=standDown;
+  $('#bGuard').onclick=()=>guard('contact');if($('#bScr'))$('#bScr').onclick=openScramble;$('#bSig').onclick=signals;$('#bFlr').onclick=flares;$('#bAuth').onclick=requestAuth;$('#bBrief').onclick=briefAuth;$('#bHo').onclick=openHandover;$('#bSd').onclick=standDown;
   for(const b of box.querySelectorAll('[data-inv]'))b.onclick=()=>investigate(b.dataset.inv);for(const b of box.querySelectorAll('[data-talk]'))b.onclick=()=>sayTo(b.dataset.talk);$('#bFireF').onclick=()=>fire('f');$('#bFireG').onclick=()=>fire('g');
   if(f)$('#qra').innerHTML=`<div class="qhead"><b>${esc(f.pair.cs)}</b><span>2 × F/A-18C · ${esc(f.pair.base.name)} · ${esc(f.pair.tails)}</span><span class="qeta" id="qEta"></span></div>
     <ol class="stages">${STAGES.map((s,i)=>`<li data-i="${i}">${s}</li>`).join('')}</ol><div class="qbar"><i id="qBar"></i></div>
@@ -2138,7 +2157,7 @@ let lastSig='';
 function updInc(fromBuild){
   const I=S.inc;if(!I||I.done||S.sel!==I.ac||!$('#threat'))return;const a=I.ac,f=I.f;
   const th=settledCode(I)?null:threatInfo(I);$('#threat').textContent=th?`On course for ${th.z.name}: ${Math.round(th.d)} nm, about ${mmss(th.eta)} at this speed`:(!inCH(a)?'Outside Swiss territory':'');
-  const sig=[settledCode(I),I.pending,I.guard,I.guardTries,I.scr,I.icpt,I.sig,I.flr,I.auth,I.armed,I.fired,!!f,f&&f.state,!!I.hoBusy,!!I.handed,I.invBusy,I.talkBusy,I.sdArm,I.stood,(I.advice||[]).length,I.talked,PAIRS.map(p=>p.state).join(),S.fighters.map(x=>x.state).join(),!!inGbad(a)].join('|');
+  const sig=[I.brief,authChecks(I).map(c=>c[0]?1:0).join(''),settledCode(I),I.pending,I.guard,I.guardTries,I.scr,I.icpt,I.sig,I.flr,I.auth,I.armed,I.fired,!!f,f&&f.state,!!I.hoBusy,!!I.handed,I.invBusy,I.talkBusy,I.sdArm,I.stood,(I.advice||[]).length,I.talked,PAIRS.map(p=>p.state).join(),S.fighters.map(x=>x.state).join(),!!inGbad(a)].join('|');
   if(sig!==lastSig&&!fromBuild){lastSig=sig;buildInc();return}lastSig=sig;
   if(f&&$('#qra')){const q=qraState(f,a);
     for(const li of document.querySelectorAll('#qra .stages li')){const i=+li.dataset.i;li.className=i<q.idx?'done':i===q.idx?'now':''}
@@ -2322,7 +2341,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='c'&&S.sel)centerOn(S.sel);
   else if(k==='g'&&S.sel&&!S.sel.isF&&!(I&&S.sel===I.ac&&settledCode(I)))callGuard(S.sel,'contact');
   else if(k==='m'&&I&&I.engaged){select(I.ac);centerOn(I.ac)}
-  else if(known&&settledCode(I)&&k!=='d'){}else if(known&&k==='s')openScramble();else if(known&&k==='w')signals();else if(known&&k==='f')flares();else if(known&&k==='a')requestAuth();else if(known&&k==='h')askHint();else if(known&&k==='b')openHandover();else if(known&&k==='d')standDown();
+  else if(known&&settledCode(I)&&k!=='d'){}else if(known&&k==='s')openScramble();else if(known&&k==='w')signals();else if(known&&k==='f')flares();else if(known&&k==='a'){if(I.brief==='done')requestAuth();else briefAuth()}else if(known&&k==='h')askHint();else if(known&&k==='b')openHandover();else if(known&&k==='d')standDown();
 });
 
 /* ---------- loop ---------- */
