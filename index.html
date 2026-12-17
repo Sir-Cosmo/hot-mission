@@ -1154,7 +1154,7 @@ function startIncident(kind){
   I.callAt=S.t+{faSquawk:rnd(40,70),faGlider:rnd(35,60),faBalloon:rnd(40,70),faLate:rnd(70,120),faStateOK:rnd(25,45),faWeather:rnd(50,90),hijackHostile:rnd(25,45),hijackNeg:rnd(30,50),state:rnd(20,40),ga:rnd(30,60),hypoxia:rnd(60,100),radiofail:rnd(60,120),wrongfreq:rnd(70,130),enemyProbe:rnd(14,26),enemyRecon:rnd(18,32),enemyStrike:rnd(6,12)}[kind];
   if(isEnemy(kind)){sfx.alarm();I.nextSur=S.t+rnd(45,70)}
   act(`The track stopped following air traffic control: ${report}`);
-  if(kind==='radiofail'&&Math.random()<.5)later(ri(60,120),()=>{if(!I.done){a.sqk='7600';act('Transponder changed to 7600 (radio failure).')}});
+  if(kind==='radiofail'&&Math.random()<.7)later(ri(45,120),()=>{if(!I.done&&a.sqk!=='7600')set7600(I)});
   if(kind==='wrongfreq')I.selfFix=S.t+ri(360,460);
   $('#incCount').textContent=S.incN;
 }
@@ -1683,13 +1683,13 @@ function invAnswer(I,id){
   const a=I.ac,k=I.kind,T=a.tel,R=(who,txt,o={})=>({who,txt,...o}),ops=a.airline?`${a.airline.name.split(' ')[0]} operations`:'Operations';
   if(id==='ops')return ({wrongfreq:R(ops,'We reached the crew on the company channel. They had dialled the wrong frequency and are switching now.',{ev:1,fix:12}),
     faLate:R(ops,'Sorry — the crew was on our company frequency sorting out a passenger problem. We have told them to call Swiss Radar.',{ev:1,fix:12}),
-    radiofail:R(ops,`The crew sent us a datalink message: both radios failed. Squawking 7600, continuing to ${a.dest.split(' (')[0]}. No other problem.`,{ev:1}),
+    radiofail:R(ops,a.sqk==='7600'?`The crew sent us a datalink message: both radios failed. They are squawking 7600 and continuing to ${a.dest.split(' (')[0]}. No other problem.`:`The crew sent us a datalink message: both radios failed. We reminded them to squawk 7600 — they are setting it now and continuing to ${a.dest.split(' (')[0]}. No other problem.`,{ev:1,sq7600:1}),
     hypoxia:R(ops,'We cannot reach them either. Their last automatic message was a cabin pressure warning — nothing since.',{bad:1}),
     hijackNeg:R(ops,'We asked the crew our security question. The answer was wrong. We are very worried.',{bad:1}),
     hijackHostile:R(ops,'No reply from the crew. Their last position report was normal — this is not a planned diversion.',{bad:1}),
     faSquawk:R(ops,'We asked the crew our security question and they answered correctly. They say they set the wrong transponder code.',{ev:1,fix:15}),
     faWeather:R(ops,'The crew sent a datalink message: deviating around a storm cell, they could not get through on the frequency.',{ev:1,fix:15})})[k]||R(ops,'Nothing unusual from our side.');
-  if(id==='acars'){const w=`ACARS reply from ${a.cs}`;return ({wrongfreq:R(w,`PLS CONFIRM FREQ. WE ARE ON ${I.wrongF||'135.725'} BUT NOBODY ANSWERS.`,{ev:1}),radiofail:R(w,'BOTH VHF U/S. SQUAWK 7600. CONT TO DEST. ALL ELSE NORMAL.',{ev:1}),
+  if(id==='acars'){const w=`ACARS reply from ${a.cs}`;return ({wrongfreq:R(w,`PLS CONFIRM FREQ. WE ARE ON ${I.wrongF||'135.725'} BUT NOBODY ANSWERS.`,{ev:1}),radiofail:R(w,a.sqk==='7600'?'BOTH VHF U/S. SQUAWKING 7600. CONT TO DEST. ALL ELSE NORMAL.':'BOTH VHF U/S. SORRY, FORGOT 7600 — SETTING NOW. CONT TO DEST. ALL ELSE NORMAL.',{ev:1,sq7600:1}),
     hijackNeg:R(w,'ALL OK. DO NOT SEND JETS.',{bad:1}),faSquawk:R(w,'SORRY WRONG SQUAWK. CORRECTING NOW. ALL NORMAL.',{ev:1,fix:10}),faLate:R(w,'SORRY BUSY ON COMPANY FREQ. CALLING SWISS RADAR NOW.',{ev:1,fix:10}),
     faWeather:R(w,'DEVIATING WX. FREQ BLOCKED. WILL CALL.',{ev:1,fix:10})})[k]||R('ACARS','No reply to the datalink message.',{bad:k==='hypoxia'||k==='hijackHostile'})}
   if(id==='rec'){const w='Swiss Radar recording';return ({wrongfreq:R(w,`Assigned ${I.rightF||'135.275'}, read back ${I.wrongF||'135.725'}. They went to the wrong frequency.`,{ev:1}),radiofail:R(w,'The last call breaks up in a loud squeal, then the carrier drops. Sounds like a radio fault.',{ev:1}),
@@ -1704,12 +1704,14 @@ function invAnswer(I,id){
     if(k==='faStateOK')return R(w,`That is a ${a.statecl.country} state flight. As far as we know it is cleared through Switzerland.`,{ev:1});
     return ({state:['Not one of ours. It crossed our airspace without a flight plan.',1],enemyProbe:['Not ours. They came in fast from the border with no IFF.',1],enemyRecon:['We saw it too — slow, no transponder, not ours.',1],enemyStrike:['Not ours, and it came in very low. Treat it as hostile.',1]}[k]||['We see nothing unusual on our side.',0]).reduce((t,b)=>R(w,t,{bad:b}))}
 }
+// the crew of a radio failure switches the transponder to 7600 — what their messages say and what the scope shows must match
+function set7600(I){const a=I.ac;if(a.sqk==='7600')return;a.sqk='7600';act('Transponder changed to 7600 (radio failure).');if(S.sel===a)renderTrack();buildInc()}
 function investigate(id){
   const I=I_();if(!I||I.invBusy||(I.inv&&I.inv[id]))return;engage();const [label,dur]=INV[id];I.invBusy=id;
   log('aoc','Operations',{ops:`Calling the ${I.ac.airline?I.ac.airline.name.split(' ')[0]:'airline'} operations centre.`,acars:`Sending a datalink message to the cockpit of ${I.ac.cs}.`,rec:'Asking Swiss Radar for the last recording.',pax:'Pulling the flight plan and passenger list.',dip:'Checking with the clearance office.',met:'Calling MeteoSwiss.',nb:'Calling the neighbouring air defence.'}[id],true);
   act(`Investigation: ${label.toLowerCase()}.`);buildInc();
   later(dur*rnd(.8,1.15),()=>{I.invBusy=null;if(I.done)return;const r=invAnswer(I,id);(I.inv||(I.inv={}))[id]=r;if(r.ev)I.invEv=true;if(r.bad)I.invBad=true;
-    log('inv',r.who,r.txt,true);act(`${r.who}: ${r.txt}`);
+    log('inv',r.who,r.txt,true);act(`${r.who}: ${r.txt}`);if(r.sq7600&&I.ac.sqk!=='7600')later(4,()=>{if(!I.done)set7600(I)});
     if(r.fix){settle(I,'airline','The airline reached the crew. They are calling Swiss Radar now.');}if(r.fix)later(r.fix,()=>{if(I.done)return;const a=I.ac;if(I.kind==='faSquawk'&&a.realSqk)a.sqk=a.realSqk;xmit(a,a.tel,`Swiss Radar, ${a.tel}, ${I.kind==='faSquawk'?'squawk corrected, apologies':'back with you, apologies'}.`,'ac',{ops:true});later(3,()=>{xmit(a,'Swiss Radar',`${a.tel}, roger, identified.`,'atc');resolve('airline',I)})});
     buildInc()});
 }
