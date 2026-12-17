@@ -85,8 +85,8 @@ h1 span{color:var(--hot)}
 </header>
 
 <style>
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px}
-@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 360px}}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--aw,420px)}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) var(--aw,360px)}}
 @media(max-width:900px){main{display:block}}
 #scope{position:relative;min-height:0;overflow:hidden}
 @media(max-width:900px){header{position:sticky;top:0}#scope{position:sticky;top:var(--hh,64px);z-index:5;height:44svh;min-height:260px;box-shadow:0 8px 18px rgba(0,0,0,.55)}aside{position:relative;z-index:1}body.tut #scope{height:36svh}}
@@ -230,6 +230,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .ltabs button.on{color:var(--ink);border-color:var(--ph)}
 </style>
 <aside>
+  <button id="aSplit" aria-label="Resize the side panel (drag, or use the arrow keys)" title="Drag to resize · double-click to reset"></button>
   <div id="aTop">
   <section class="card" id="opsCard" hidden aria-live="polite"><h2><span id="ocTitle"></span><small id="ocSub"></small></h2><div class="oc"><p id="ocTxt"></p><div class="ocBtns" id="ocBtns"></div></div></section>
   <section class="card" id="selCard" aria-live="polite">
@@ -239,8 +240,9 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
     <div id="incBody"></div>
   </section>
   </div>
+  <button id="lSplit" aria-label="Resize the log (drag, or use the arrow keys)" title="Drag to resize · double-click to reset"></button>
   <section class="card" id="logCard">
-    <h2>Radio and operations log <span class="ltabs"><button id="lOps" class="on">Operations</button><button id="lAll">All radio</button></span></h2>
+    <h2>Log <span class="ltabs"><button id="lOps" class="on">Operations</button><button id="lAll">All radio</button></span></h2>
     <div id="comms" class="only" aria-live="polite"></div>
   </section>
 </aside>
@@ -326,6 +328,45 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .freeOnly[hidden],#freeOpts[hidden],#storyOpts[hidden]{display:none!important}
 #newStory.arm{border-color:var(--hot);color:var(--hot)}
 @media(max-width:900px){#setMode{grid-template-columns:1fr}}
+/* parliament bill */
+.billtg{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim);margin:4px 0 8px}.billtg select{background:#0b1c14;color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:40px;padding:0 10px;font:inherit;font-size:15px}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:center;margin:6px 0 4px}
+.hemiw{position:relative}.hemi{width:100%;height:auto;display:block}
+.hemi .pop{animation:seat .4s both}@keyframes seat{from{fill-opacity:0}to{fill-opacity:1}}
+.tally{position:absolute;left:0;right:0;bottom:2%;text-align:center;display:grid;justify-items:center;line-height:1.1}
+.tally b{font-family:var(--mono);font-weight:400;font-size:36px;color:#fff}.tally span{font-size:13px;color:var(--dim)}
+.tally em{font-style:normal;font-weight:700;font-size:15px;margin-top:4px;padding:2px 10px;border-radius:999px}.tally em.ok{color:#06150c;background:#5ef08f}.tally em.no{color:#fff;background:#c2453a}
+.blocs{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.blocs li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:9px}.blocs li>i{width:10px;height:10px;border-radius:3px;margin-top:5px}
+.bl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.bl span{font-family:var(--mono);font-size:13px;color:var(--dim);white-space:nowrap}
+.bbar{height:5px;border-radius:3px;background:#173527;overflow:hidden;margin:4px 0 3px}.bbar span{display:block;height:100%}
+.blocs small{font-size:12.5px;color:var(--dim);line-height:1.35;display:block}.blocs em{font-style:normal;font-weight:700}.blocs em.up{color:#7ff2a8}.blocs em.dn{color:#ff9d9d}
+.args{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.arg{display:grid;grid-template-rows:auto 1fr auto;gap:4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#07150e;cursor:pointer}
+.arg input{position:absolute;opacity:0;pointer-events:none}.arg b{font-size:15px}.arg small{font-size:12.5px;color:var(--dim);line-height:1.35}.arg .odds{justify-self:start}
+.arg.on{border-color:var(--ph);box-shadow:0 0 0 1px var(--ph);background:#0c2419}.arg:focus-within{outline:2px solid var(--ph);outline-offset:2px}
+@media(max-width:720px){.bill{grid-template-columns:1fr}.args{grid-template-columns:1fr}.tally b{font-size:34px}}
+/* log: a timeline, newest at the bottom */
+#comms p,#acComms p{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;padding:4px 9px 5px;border-left:2px solid var(--cc,#2b5a43);background:rgba(255,255,255,.022);border-radius:0 8px 8px 0}
+#comms p>time,#acComms p>time{grid-area:1/2;margin:0;font-size:11.5px;padding-top:1px}
+#comms .who,#acComms .who{grid-area:1/1;font-size:12.5px;font-weight:700;color:var(--cc,var(--ph));margin:0;line-height:1.3}
+#comms .tx,#acComms .tx{grid-area:2/1/3/3;font-size:14px;line-height:1.38;color:var(--ink)}
+#comms p.cont,#acComms p.cont{padding-top:1px;margin-top:-2px}#comms p.cont .who,#comms p.cont>time{display:none}
+#comms p.fresh{animation:fresh 1.8s ease-out}@keyframes fresh{from{background:rgba(92,242,155,.16)}}
+.c-atc{--cc:var(--ph)}.c-aoc,.c-ops{--cc:#e2f8ea}.c-mil{--cc:var(--mil)}.c-ac{--cc:#c6f7d9}.c-gov{--cc:#ffb3a8}.c-phone,.c-inv,.c-brief{--cc:#ffe7a8}.c-adv{--cc:#d9c2ff}.c-sur{--cc:#ffb36b}.c-news{--cc:#ffcf5a}.c-bad{--cc:var(--hot)}.c-sys{--cc:#2b5a43}
+#comms .c-sys .tx,#acComms .c-sys .tx{color:var(--dim);font-style:italic}.c-bad .tx{color:#ffd0c9}
+#logCard h2{align-items:center}
+/* adjustable side panel and log */
+#aSplit,#lSplit{display:none}
+@media(min-width:901px){
+  aside{position:relative}
+  #aSplit{display:block;position:absolute;left:-6px;top:0;bottom:0;width:12px;cursor:col-resize;z-index:4;background:none;border:0;padding:0}
+  #aSplit::after{content:'';position:absolute;left:5px;top:50%;width:2px;height:48px;margin-top:-24px;border-radius:2px;background:var(--line);transition:background .15s}
+  #aSplit:hover::after,#aSplit:focus-visible::after,#aSplit.drag::after{background:var(--ph);height:96px;margin-top:-48px}
+  #lSplit{display:block;height:12px;margin:-6px 0 -6px;cursor:row-resize;background:none;border:0;width:100%;position:relative;z-index:2;padding:0}
+  #lSplit::after{content:'';position:absolute;left:50%;top:5px;width:48px;height:2px;margin-left:-24px;border-radius:2px;background:var(--line)}
+  #lSplit:hover::after,#lSplit:focus-visible::after,#lSplit.drag::after{background:var(--ph);width:96px;margin-left:-48px}
+  #comms{height:var(--lh,clamp(140px,24vh,240px))!important}}
 /* radio window */
 #rwin{position:absolute;left:12px;bottom:46px;width:min(440px,calc(100% - 24px));max-height:min(64%,560px);display:flex;flex-direction:column;background:#07140e;border:1px solid rgba(92,242,155,.55);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);z-index:6;overflow:hidden}
 #rwin[hidden]{display:none}
@@ -467,7 +508,7 @@ select{color-scheme:dark}
         <li>Sure it is <b>not a threat</b> — only a radio failure, say? <b>Brief and hand it over</b> to Swiss Radar, the next controller across the border or the neighbouring country's air defence. Hand over the wrong aircraft and it comes back to you.</li>
         <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
-        <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence — and they vote on it. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
+        <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence. Five blocs vote by rules you can see: your trust, the world mood, the price, recent spending and what they remember of your work. Pick the argument that wins them over. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
         <li>In quiet moments, take on <b>live missions</b> and <b>requests</b> from Swiss Radar, Rega and the police — but your jets may be away when the real emergency starts.</li>
         <li>On <b>Brink of war</b>, foreign military aircraft cross the border with their transponders off. Not every intruder wants a fight: meet them, show them the way out, and only shoot when there is a real threat.</li>
       </ul>
@@ -776,8 +817,9 @@ syncVox();
 /* ---------- radio: every transmission goes into the aircraft's history ---------- */
 function log(cls,who,txt,ops,a,t){
   const c=$('#comms'),p=document.createElement('p');p.className='c-'+cls;p.dataset.ops=ops?'1':'0';
-  const tm=document.createElement('time');tm.textContent=fmtT(t??S.t);const w=document.createElement('span');w.className='who';w.textContent=who+':';
-  p.append(tm,w,document.createTextNode(' '+txt));c.append(p);while(c.children.length>160)c.firstChild.remove();c.scrollTop=c.scrollHeight;
+  const tm=document.createElement('time');tm.textContent=fmtT(t??S.t);const w=document.createElement('span');w.className='who';w.textContent=who;const x=document.createElement('span');x.className='tx';x.textContent=txt;
+  const last=c.lastElementChild;if(last&&last.dataset.who===who&&last.dataset.ops===p.dataset.ops&&(t??S.t)-(+last.dataset.t||0)<90)p.classList.add('cont');p.dataset.who=who;p.dataset.t=t??S.t;
+  p.append(tm,w,x);p.classList.add('fresh');setTimeout(()=>p.classList.remove('fresh'),1900);c.append(p);while(c.children.length>160)c.firstChild.remove();c.scrollTop=c.scrollHeight;
   if(!S.run)return;
   if(ops&&(cls==='sys'||cls==='phone'||cls==='brief'||cls==='news'))return;
   if(ops){if(cls==='aoc'||cls==='ops'){sfx.tx();lamp('tx')}else{sfx.rx();lamp('rx')}if(['ac','mil','aoc','gov','sur','adv'].includes(cls))speak(txt,cls);else if(cls==='inv')speak(txt,'phone')}
@@ -1626,6 +1668,7 @@ function trustChip(d,why){const c=$('#trustChip');if(S.modal||S.inc&&S.inc.done)
 function trust(d,why,head,I0){
   if(!S.run||S.relieved||!d)return;const before=S.trust;S.trust=clamp(S.trust+d,0,100);const real=Math.round(S.trust-before);
   if(head)news(head);if(!real){trustUI();return}
+  if(G.story&&ST&&real<0){const R=stRec();if(/Sonic boom|woke people/.test(why))R.noise++;else if(/scrambled for a false alarm/.test(why))R.fals++}
   const I=I0===false?null:I0||(S.inc&&!S.inc.done?S.inc:null);
   (S.trustLog||(S.trustLog=[])).push({t:S.t,d:real,why});if(I)(I.trust||(I.trust=[])).push([real,why]);
   trustUI();trustChip(real,why);
@@ -2004,6 +2047,15 @@ function showReport(relieved){
 }
 $('#endShift').onclick=()=>{closeMenu();showReport()};
 $('#rwX').onclick=closeRadio;
+{const LK='hotmission.layout',root=document.documentElement;let L={};try{L=JSON.parse(localStorage.getItem(LK))||{}}catch(e){}
+ const apply=()=>{root.style.setProperty('--aw',L.aw?L.aw+'px':'');root.style.setProperty('--lh',L.lh?L.lh+'px':'')},save=()=>{try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){}};
+ const maxW=()=>Math.max(320,Math.min(760,innerWidth*.6)),setW=w=>{L.aw=Math.round(clamp(w,300,maxW()));apply()},setH=h=>{L.lh=Math.round(clamp(h,90,innerHeight*.6));apply()};apply();
+ const drag=(el,move)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');const mv=ev=>move(ev),up=()=>{el.classList.remove('drag');el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);save()};el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)})};
+ drag($('#aSplit'),e=>setW(innerWidth-e.clientX));drag($('#lSplit'),e=>setH($('#logCard').getBoundingClientRect().bottom-e.clientY-44));
+ $('#aSplit').ondblclick=()=>{delete L.aw;apply();save()};$('#lSplit').ondblclick=()=>{delete L.lh;apply();save()};
+ $('#aSplit').onkeydown=e=>{const w=$('aside').offsetWidth;if(e.key==='ArrowLeft'){setW(w+24);save();e.preventDefault()}else if(e.key==='ArrowRight'){setW(w-24);save();e.preventDefault()}};
+ $('#lSplit').onkeydown=e=>{const h=$('#comms').offsetHeight;if(e.key==='ArrowUp'){setH(h+24);save();e.preventDefault()}else if(e.key==='ArrowDown'){setH(h-24);save();e.preventDefault()}};
+ addEventListener('resize',()=>{if(L.aw&&L.aw>maxW())setW(maxW())})}
 {const h=$('#rwHead'),w=$('#rwin');let d=null;h.addEventListener('pointerdown',e=>{if(innerWidth<=900||e.target.closest('button'))return;const r=w.getBoundingClientRect(),P=$('#scope').getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,P};h.setPointerCapture(e.pointerId);h.style.cursor='grabbing'});
  h.addEventListener('pointermove',e=>{if(!d)return;const P=d.P,x=clamp(e.clientX-d.dx-P.left,0,P.width-w.offsetWidth),y=clamp(e.clientY-d.dy-P.top,0,P.height-60);w.style.left=x+'px';w.style.top=y+'px';w.style.bottom='auto'});
  h.addEventListener('pointerup',()=>{d=null;h.style.cursor=''});addEventListener('resize',()=>{if(S.rwin)placeRadio()})}
@@ -2360,7 +2412,7 @@ let accN=-1;
 function renderAcComms(force){
   const a=S.sel,el=$('#acComms');if(!a||a.isF||a.gone){accN=-1;return}
   const list=a.comms||[];if(!force&&list.length===accN)return;accN=list.length;
-  el.innerHTML=list.length?list.map(e=>`<p class="c-${e.cls}"><time>${esc(fmtT(e.t))}</time><span class="who">${esc(e.who)}:</span> ${esc(e.txt)}</p>`).join(''):'<p class="c-sys">Not in radio contact yet.</p>';
+  el.innerHTML=list.length?list.map((e,i)=>`<p class="c-${e.cls}${i&&list[i-1].who===e.who&&e.t-list[i-1].t<90?' cont':''}"><time>${esc(fmtT(e.t))}</time><span class="who">${esc(e.who==='—'?'No answer':e.who)}</span><span class="tx">${esc(e.txt)}</span></p>`).join(''):'<p class="c-sys"><span class="tx">Not in radio contact yet.</span></p>';
   $('#accN').textContent=`${list.length} call${list.length===1?'':'s'}`;el.scrollTop=el.scrollHeight;const body=el.closest('.rwBody');if(body)body.scrollTop=body.scrollHeight;
   const b=$('#bRadio');if(b){b.querySelector('small').textContent=`${list.length} call${list.length===1?'':'s'}`;if(!S.rwin&&!force)b.classList.add('new')}
   if(S.rwin&&!force){const w=$('#rwin');w.classList.add('rx');clearTimeout(w._rx);w._rx=setTimeout(()=>w.classList.remove('rx'),1500)}
@@ -2672,10 +2724,10 @@ const MOOD_NEWS=[
  ['Foreign fighters violated Austrian airspace overnight.','Army reservists called up to guard key sites.','Airlines suspend flights over central Europe.']];
 
 const stSnap=()=>{const c=JSON.parse(JSON.stringify(ST));delete c.dayStart;return c};
-function stLoad(){try{const o=JSON.parse(localStorage.getItem(STK));return o&&o.v===1&&o.fleet?o:null}catch(e){return null}}
+function stLoad(){try{const o=JSON.parse(localStorage.getItem(STK));if(!(o&&o.v===1&&o.fleet))return null;o.rec=o.rec||{noise:0,fals:0,saved:0,failed:0};o.spent=o.spent||[];return o}catch(e){return null}}
 function stSave(){if(!ST)return;try{localStorage.setItem(STK,JSON.stringify(ST))}catch(e){}}
 function stNew(){
-  ST={v:1,day:1,trust:50,total:0,shock:0,fleet:[{cs:'VIPER 21',type:'mirage',base:'LSMP',tails:'J-2311 / J-2327',since:1}],csN:1,hours:0,speed:0,gbad:[],orders:[],asked:0,fatigue:0,votes:[],hist:[],got:[],ended:false,ending:null};
+  ST={v:1,day:1,trust:50,total:0,shock:0,fleet:[{cs:'VIPER 21',type:'mirage',base:'LSMP',tails:'J-2311 / J-2327',since:1}],csN:1,hours:0,speed:0,gbad:[],orders:[],asked:0,votes:[],hist:[],got:[],ended:false,ending:null,rec:{noise:0,fals:0,saved:0,failed:0},spent:[]};
   stPlanDay();ST.dayStart=stSnap();stSave();
 }
 // how tense the world is: the story's own pace, plus how weak (or strong) your air force looks, plus what happened lately
@@ -2710,24 +2762,14 @@ function stAfterCase(I,code,pts,title){
   const k=I.kind,en=isEnemy(k);let sh=0;
   if(code==='reached')sh=en?10:6;else if(en&&code==='left')sh=5;else if(en&&code==='escortedOut')sh=-2;else if(en&&code==='shot')sh=2;else if(code==='shotInnocent')sh=4;
   ST.shock=clamp(ST.shock+sh,-10,30);
+  {const R=stRec(),bad=code==='reached'||code==='shotInnocent'||en&&code==='left';if(bad)R.failed++;else if(!benignTruth(k)&&!isFA(k)&&pts>=60)R.saved++}
   ST.dayDone++;ST.dayResults.push({cs:I.ac.cs,kind:k,code,pts,title});ST.dayScore=S.score;ST.trust=Math.round(S.trust);ST.clock=S.t;ST.inDay=true;stSave();stHud();
 }
 function stForces(){
   const pairs=ST.fleet.map((p,i)=>`${p.cs} (${FT[p.type].short}, ${(BASES.find(b=>b.id===p.base)||BASES[0]).name}${i===0?', alert pair':''})`).join(', ');
   return `${pairs}. Alert ${HOURS_NAME[ST.hours]}, ${ALERT_NAME[ST.speed]}. ${ST.gbad.length?'Ground air defence: '+ST.gbad.map(g=>`${GBS[g.sys].name} at ${(SITES.find(s=>s.id===g.site)||{}).name}`).join(', ')+'.':'No ground air defence.'}`;
 }
-function stOdds(it){return clamp(.45+(ST.trust-it.trust)/45+(stTension()-30)/110-ST.fatigue*.12-it.cost/2500,.05,.95)}
-const ODDS=p=>p>=.7?['Likely yes','g']:p>=.45?['Close vote','m']:['Unlikely','b'];
 function stTails(type){const pre={mirage:'J-23',f18:'J-50',f35:'J-60'}[type],n=()=>String(ri(1,36)).padStart(2,'0');let a=n(),b=n();while(b===a)b=n();return `${pre}${a} / ${pre}${b}`}
-function stBlocked(it){
-  if(ST.day<it.day)return `On the agenda from day ${it.day}`;
-  if(it.kind==='hours'&&ST.hours>=it.v)return 'Already in service';if(it.kind==='speed'&&ST.speed>=it.v)return 'Already in service';
-  if((it.kind==='hours'||it.kind==='speed')&&(it.v-1)>(it.kind==='hours'?ST.hours:ST.speed))return `First: ${CAT.find(x=>x.kind===it.kind&&x.v===it.v-1).name}`;
-  if(ST.orders.some(o=>o.id===it.id&&(it.kind==='hours'||it.kind==='speed')))return 'Already ordered';
-  if(ST.trust<it.trust)return `Needs trust ${it.trust} — you have ${ST.trust}`;
-  if(ST.asked===ST.day)return 'Parliament meets again tomorrow';
-  return '';
-}
 function stTargets(it){
   if(it.kind==='jet'){const n=ST.fleet.length+ST.orders.filter(o=>o.kind==='jet'&&o.target.startsWith('new:')).length,out=[];
     if(n<4)for(const b of BASES)out.push([`new:${b.id}`,`New pair at ${b.name}`]);
@@ -2735,13 +2777,6 @@ function stTargets(it){
     return out}
   if(it.kind==='gbad')return SITES.map(s=>[s.id,`At ${s.name}`]);
   return null;
-}
-function stAsk(id,target){
-  const it=CAT.find(x=>x.id===id);if(!it||stBlocked(it))return null;const p=stOdds(it),ok=Math.random()<p;
-  const yes=ok?ri(101,Math.max(102,101+Math.round(90*p))):ri(Math.max(20,Math.round(100-90*(1-p))),99);
-  ST.asked=ST.day;const v={day:ST.day,id,name:it.name,target,yes,no:200-yes,ok};ST.votes.push(v);
-  if(ok){ST.fatigue+=1;ST.orders.push({id,kind:it.kind,target:target||'',due:ST.day+it.days,name:it.name})}
-  stSave();return v;
 }
 function stApply(o){
   if(o.kind==='jet'){if(o.target.startsWith('new:')){const cs=PAIR_CS[ST.csN++]||`EAGLE ${50+ST.csN}`;ST.fleet.push({cs,type:o.id,base:o.target.slice(4),tails:stTails(o.id),since:ST.day});return `${cs}: 2 × ${FT[o.id].name} at ${BASES.find(b=>b.id===o.target.slice(4)).name}`}
@@ -2783,22 +2818,90 @@ function storyStartShift(){
   if(resume){S.score=ST.dayScore;S.results=ST.dayResults.map(r=>({...r}));S.incN=ST.dayDone;$('#score').textContent=S.score;$('#incCount').textContent=S.incN}
   ST.inDay=true;ST.clock=S.t;stSave();stHud();
 }
-function storyParl(vote){
+// the National Council: five blocs, each votes by rules you can see — no dice
+const BLOCS=[{id:'soc',name:'Social left',seats:36,col:'#ff8fa3'},{id:'grn',name:'Peace and environment',seats:34,col:'#8ee07a'},{id:'cen',name:'Centre',seats:40,col:'#5fd4c0'},{id:'bud',name:'Budget hawks',seats:42,col:'#e8c15a'},{id:'sec',name:'Security bloc',seats:48,col:'#7fb2ff'}];
+const ARGS=[{id:'safety',name:'Keep Swiss skies safe',desc:'Wins over the centre and the left — strongest after real incidents.'},
+  {id:'money',name:'Good value for money',desc:'Wins over the budget hawks — strongest for cheap items and for replacing old jets.'},
+  {id:'neutral',name:'A neutral country defends itself',desc:'Wins over the security bloc and the centre — strongest when the world is tense.'}];
+function stRec(){return ST.rec||(ST.rec={noise:0,fals:0,saved:0,failed:0})}
+const stSpent=()=>(ST.spent||[]).filter(x=>x.day>=ST.day-3).reduce((s,x)=>s+x.cost,0);
+function stProj(it,target,arg){
+  const R=stRec(),t=(ST.trust-50)/50,ten=stTension(),w=(ten-30)/70,c=it.cost/1000,sp=stSpent(),p=sp/1000,repl=it.kind==='jet'&&target&&!String(target).startsWith('new:');
+  const TR=t>=0?`Trusts your judgement (trust ${ST.trust})`:`Doubts your judgement (trust ${ST.trust})`,WO=w>0?'Worried about the world situation':'Sees no danger in these peaceful times',
+    CO=`CHF ${it.cost} million is a lot of money`,SP=`Already approved CHF ${sp} million in the last few days`,FA='Shocked that threats got through';
+  const f={
+    sec:[[.80,''],[.18*w,WO],[.12*t,TR],[-.15*p,SP],[it.kind==='jet'?.06:0,'Always wants more jets'],[.04*R.failed,FA]],
+    bud:[[.52,''],[.38*t,TR],[.22*w,WO],[-.68*c,CO],[-.55*p,SP],[-.05*R.fals,'Angry about jets scrambled for false alarms'],[repl?.10:0,'Likes replacing old jets instead of adding more'],[it.kind!=='jet'?.05:0,'Prefers this to buying jets']],
+    cen:[[.50,''],[.50*t,TR],[.34*w,WO],[-.28*c,CO],[-.25*p,SP],[.07*R.failed,FA],[.03*R.saved,'Impressed by the threats you stopped']],
+    grn:[[.20,''],[.25*t,TR],[.24*w,WO],[-.40*c,CO],[-.05*R.noise,'Angry about sonic booms and night scrambles'],[{gbad:.14,jet:-.14}[it.kind]??.04,it.kind==='gbad'?'Air defence protects without jets in the sky':it.kind==='jet'?'Against more fighter jets':'Fine with better readiness']],
+    soc:[[.26,''],[.28*t,TR],[.28*w,WO],[-.42*c,CO],[{hours:.14,speed:.10,jet:-.10}[it.kind]??.04,{hours:'Wants round-the-clock safety for air passengers',speed:'Wants faster help in an emergency',jet:'Would rather spend the money elsewhere'}[it.kind]||'Sees it as reasonable'],[.04*R.failed,FA]]};
+  const A=arg==='safety'?{cen:.05+.04*Math.min(3,R.failed+R.saved*.5),soc:.07,grn:.04}:arg==='money'?{bud:.14*(1-c),cen:.03}:arg==='neutral'?{sec:.05,cen:.10*Math.max(0,w),bud:.04*Math.max(0,w)}:{};
+  let yes=0;
+  const rows=BLOCS.map(b=>{const fs=f[b.id].slice();if(A[b.id])fs.push([A[b.id],'Convinced by your argument']);
+    const sh=clamp(fs.reduce((x,y)=>x+y[0],0),0,1),y=Math.round(b.seats*sh);yes+=y;
+    const why=fs.filter(x=>x[1]&&Math.abs(x[0])>=.025).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,2).map(x=>[x[0]>0?'+':'−',x[1]]);
+    return {...b,yes:y,no:b.seats-y,why}});
+  return {yes,no:200-yes,rows,pass:yes>100};
+}
+const stBest=(it,target)=>ARGS.map(a=>({arg:a.id,p:stProj(it,target,a.id)})).sort((x,y)=>y.p.yes-x.p.yes)[0];
+function stBlocked(it){
+  if(ST.day<it.day)return `On the agenda from day ${it.day}`;
+  if(it.kind==='hours'&&ST.hours>=it.v)return 'Already in service';if(it.kind==='speed'&&ST.speed>=it.v)return 'Already in service';
+  if((it.kind==='hours'||it.kind==='speed')&&(it.v-1)>(it.kind==='hours'?ST.hours:ST.speed))return `First: ${CAT.find(x=>x.kind===it.kind&&x.v===it.v-1).name}`;
+  if(ST.orders.some(o=>o.id===it.id&&(it.kind==='hours'||it.kind==='speed')))return 'Already ordered';
+  if(ST.trust<40)return 'The Federal Council backs no request while trust is below 40';
+  if(ST.asked===ST.day)return 'Parliament votes again tomorrow';
+  return '';
+}
+function stAsk(id,target,arg){
+  const it=CAT.find(x=>x.id===id);if(!it||stBlocked(it))return null;const tg=stTargets(it);if(tg&&!tg.length)return null;if(tg&&!tg.some(x=>x[0]===target))target=tg[0][0];
+  const P=stProj(it,target,arg);ST.asked=ST.day;
+  const v={day:ST.day,id,name:it.name,target,arg,yes:P.yes,no:P.no,ok:P.pass};ST.votes.push(v);
+  if(v.ok){ST.orders.push({id,kind:it.kind,target:target||'',due:ST.day+it.days,name:it.name});(ST.spent||(ST.spent=[])).push({day:ST.day,cost:it.cost})}
+  stSave();return {...v,rows:P.rows};
+}
+function hemiSVG(rows,anim){
+  const N=7,rad=[...Array(N)].map((_,k)=>.53+k*.47/(N-1)),tot=rad.reduce((a,b)=>a+b,0);let left=200;
+  const seats=[];rad.forEach((r,k)=>{const n=k===N-1?left:Math.round(200*r/tot);left-=n;for(let i=0;i<n;i++){const a=Math.PI*(1-(i+.5)/n);seats.push({a,x:r*Math.cos(a),y:r*Math.sin(a)})}});
+  seats.sort((p,q)=>q.a-p.a);let i=0,out='';
+  for(const b of rows){const mine=seats.slice(i,i+b.seats);
+    mine.forEach((s,j)=>{const y=j<b.yes;out+=`<circle cx="${(100+s.x*96).toFixed(1)}" cy="${(102-s.y*96).toFixed(1)}" r="2.9" fill="${b.col}" fill-opacity="${y?1:0}" stroke="${b.col}" stroke-opacity="${y?1:.5}"${anim&&y?` class="pop" style="animation-delay:${Math.round((i+j)*7)}ms"`:''}/>`});i+=b.seats}
+  return `<svg viewBox="0 0 200 106" class="hemi" role="img" aria-label="National Council: ${rows.reduce((s,b)=>s+b.yes,0)} of 200 seats vote yes">${out}</svg>`;
+}
+function stMemory(){const R=stRec(),sp=stSpent(),r=x=>Math.round(x);
+  const L=[[r(R.saved),'threats you stopped recently'],[r(R.failed),'threats that got through'],[r(R.noise),'sonic booms and night scrambles'],[r(R.fals),'scrambles for false alarms']].filter(x=>x[0]>0).map(x=>`${x[0]} ${x[1]}`);
+  if(sp)L.push(`CHF ${sp} million approved in the last few days`);return L.length?L.join(' · '):'Nothing yet — a clean slate.'}
+function storyParl(){
   const t=stTension(),secs=['Fighters','Readiness','Air defence'];
-  const card=it=>{const bl=stBlocked(it),tg=stTargets(it),o=ODDS(stOdds(it));
-    return `<div class="item${bl?' off':''}"><h4>${esc(it.name)}</h4><p>${esc(it.desc)}</p><div class="row"><span>CHF ${it.cost} million · ${it.days} day${it.days>1?'s':''} to deliver</span></div>
-    ${tg?(tg.length?`<select data-tg="${it.id}" ${bl?'disabled':''}>${tg.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select>`:'<p>No room for more pairs, and nothing older to replace.</p>'):''}
-    ${bl?`<p class="why">${esc(bl)}</p>`:`<div class="ask"><div class="outlook"><span>Vote outlook</span><span class="odds ${o[1]}">${o[0]}</span></div><button class="act" data-ask="${it.id}" ${tg&&!tg.length?'disabled':''}>Ask parliament</button></div>`}</div>`};
+  const card=it=>{const bl=stBlocked(it),tg=stTargets(it),noRoom=tg&&!tg.length,b=!bl&&!noRoom?stBest(it,tg?tg[0][0]:''):null;
+    return `<div class="item${bl||noRoom?' off':''}"><h4>${esc(it.name)}</h4><p>${esc(it.desc)}</p><div class="row"><span>CHF ${it.cost} million · ${it.days} day${it.days>1?'s':''} to deliver</span></div>
+    ${bl?`<p class="why">${esc(bl)}</p>`:noRoom?'<p class="why">No room for more pairs, and nothing older to replace.</p>':`<div class="ask"><div class="outlook"><span>Best projection</span><span class="odds ${b.p.pass?'g':b.p.yes>=92?'m':'b'}">${b.p.yes} of 200 yes</span></div><button class="act" data-bill="${it.id}">Prepare the vote</button></div>`}</div>`};
   stShow(`<p class="note">Story · Day ${ST.day} · Federal Assembly</p><h2>Parliament</h2>
-  <p>Ask for one credit per day. The members vote on it: the more they trust you, and the tenser the world, the likelier a yes. Asking for a lot in a short time makes them tired of spending.</p>
-  <p class="note">Trust <b>${ST.trust}</b> / 100 · World mood <b>${esc(MOOD(t))}</b>${ST.fatigue>=1?` · ${ST.fatigue>=2.5?'Members are tired of spending':'Members are watching the spending'}`:''}</p>
-  ${vote?`<div class="vote" id="vote"><b>${esc(vote.name)}</b><div class="bar"><span class="y" style="width:0"></span><span class="n" style="width:0"></span></div><span id="vCount">Counting votes…</span></div>`:''}
+  <p>Pick a request, choose your argument, and you will see exactly how the National Council votes. A request needs 101 of 200 votes. Parliament votes once a day.</p>
+  <p class="note">Trust <b>${ST.trust}</b> / 100 · World mood <b>${esc(MOOD(t))}</b> · The members remember: ${esc(stMemory())}</p>
   ${secs.map(sc=>`<h3>${sc}</h3><div class="cat">${CAT.filter(it=>it.sec===sc).map(card).join('')}</div>`).join('')}
   <div class="btnrow"><button class="big" id="stBack">Back to the morning brief</button></div>`,true);
   $('#stBack').onclick=storyBrief;
-  document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{const id=b.dataset.ask,sel=document.querySelector(`[data-tg="${id}"]`),v=stAsk(id,sel?sel.value:'');if(v){sfx.click();storyParl(v)}});
-  if(vote){const y=$('#vote .y'),n=$('#vote .n');let k=0;const tick=()=>{k=Math.min(1,k+.08);const yy=Math.round(vote.yes*k),nn=Math.round(vote.no*k);y.style.width=(yy/2)+'%';n.style.width=(nn/2)+'%';$('#vCount').textContent=`National Council: ${yy} yes · ${nn} no`;
-      if(k<1)setTimeout(tick,45);else{$('#vCount').innerHTML=`National Council: ${vote.yes} yes · ${vote.no} no — <b style="color:${vote.ok?'#7ff2a8':'#ff9d9d'}">${vote.ok?`approved. Delivery on day ${ST.day+CAT.find(c=>c.id===vote.id).days}.`:'rejected. Try again another day.'}</b>`;vote.ok?sfx.granted():sfx.denied()}};tick()}
+  document.querySelectorAll('[data-bill]').forEach(b=>b.onclick=()=>{sfx.click();storyBill(b.dataset.bill)});
+}
+function storyBill(id,target,arg,res){
+  const it=CAT.find(x=>x.id===id),tg=res?null:stTargets(it);if(tg&&tg.length&&!tg.some(x=>x[0]===target))target=tg[0][0];arg=arg||stBest(it,target).arg;
+  const P=res||stProj(it,target,arg),margin=P.yes-101,done=!!res;
+  const blocRows=P.rows.map(b=>`<li><i style="background:${b.col}"></i><div><div class="bl"><b>${esc(b.name)}</b><span>${b.yes} yes · ${b.no} no</span></div>
+    <div class="bbar"><span style="width:${b.yes/b.seats*100}%;background:${b.col}"></span></div>${b.why.length?`<small>${b.why.map(([s,w])=>`<em class="${s==='+'?'up':'dn'}">${s}</em> ${esc(w)}`).join(' · ')}</small>`:''}</div></li>`).join('');
+  stShow(`<p class="note">Story · Day ${ST.day} · National Council</p><h2>${esc(it.name)}</h2>
+  <p>${esc(it.desc)} CHF ${it.cost} million, delivered ${it.days} day${it.days>1?'s':''} after a yes.</p>
+  ${tg&&!done?`<label class="billtg">Where<select id="billTg">${tg.map(([v,l])=>`<option value="${v}" ${v===target?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}
+  <div class="bill"><div class="hemiw">${hemiSVG(P.rows,done)}<div class="tally"><b>${P.yes}</b><span>of 200 vote yes</span>
+    <em class="${P.pass?'ok':'no'}">${done?(P.pass?`Approved — delivery on day ${ST.day+it.days}`:'Rejected'):(P.pass?`Passes by ${margin+1}`:`Falls short by ${-margin}`)}</em></div></div>
+    <ul class="blocs">${blocRows}</ul></div>
+  ${done?'':`<h3>Your argument</h3><div class="args">${ARGS.map(a=>{const q=stProj(it,target,a.id);return `<label class="arg${a.id===arg?' on':''}"><input type="radio" name="arg" value="${a.id}" ${a.id===arg?'checked':''}><b>${esc(a.name)}</b><small>${esc(a.desc)}</small><span class="odds ${q.pass?'g':q.yes>=92?'m':'b'}">${q.yes} yes</span></label>`}).join('')}</div>`}
+  <div class="btnrow">${done?`<button class="big" id="billBack">Back to the morning brief</button><button class="big sec" id="billParl">Parliament</button>`:`<button class="big" id="billVote">Put it to the vote</button><button class="big sec" id="billParl">Back to parliament</button>`}</div>`,true);
+  if(done){$('#billBack').onclick=storyBrief;$('#billParl').onclick=storyParl;(P.pass?sfx.granted:sfx.denied)();return}
+  $('#billParl').onclick=storyParl;
+  if($('#billTg'))$('#billTg').onchange=e=>storyBill(id,e.target.value,arg);
+  document.querySelectorAll('.args input').forEach(r=>r.onchange=()=>{sfx.click();storyBill(id,target,r.value)});
+  $('#billVote').onclick=()=>{const v=stAsk(id,target,arg);if(v)storyBill(id,target,arg,{yes:v.yes,no:v.no,pass:v.ok,rows:v.rows})};
 }
 function storyDayEnd(relieved){
   if(!G.story||!ST)return;if(!S.shiftSaved)careerShift();
@@ -2807,7 +2910,7 @@ function storyDayEnd(relieved){
     $('#stRetry').onclick=()=>{ST=JSON.parse(JSON.stringify(ST.dayStart));ST.dayStart=stSnap();stSave();storyBrief()};$('#stNewS').onclick=()=>{stNew();storyBrief()};$('#stMenu').onclick=storyMenu;return}
   const d=ST.day,res=S.results.filter(r=>r.kind!=='live'&&r.code!=='live'),t0=ST.dayTrust0,t1=Math.round(S.trust),early=ST.dayDone<ST.plan.quota;
   ST.trust=t1;ST.total+=S.score;ST.hist.push({day:d,score:S.score,trust:t1,cases:ST.dayDone});
-  ST.shock*=.6;ST.fatigue=Math.max(0,ST.fatigue-.5);ST.inDay=false;const final=d===15&&!ST.ended;
+  ST.shock*=.6;{const R=stRec();for(const k in R)R[k]=Math.round(R[k]*.6*10)/10}ST.inDay=false;const final=d===15&&!ST.ended;
   if(final){const bad=res.filter(r=>['reached','shotInnocent'].includes(r.code)).length;ST.ending=bad===0&&t1>=50?'A':bad===0?'B':bad===1?'C':'D';ST.ended=true}
   ST.day++;ST.got=stDeliver();stPlanDay();ST.dayStart=stSnap();stSave();
   const nt=stTension();
