@@ -924,7 +924,7 @@ function stepF(f,dt){
   if(f.state==='launch'){
     const fr=(S.t-f.t0)/f.pair.delay;
     for(const st of f.stages)if(!st.done&&fr>=st.at){st.done=true;st.fn()}
-    if(S.t>=f.launchAt){f.state='dash';f.airT=S.t;f.gs=180;f.alt=f.pair.base.elev;f.hdg=brg(f,f.tgt||f.pair.base);if(S.cam&&S.cam.f===f)camShow('air',f);mil(f,`Airborne, two jets. Climbing angels ${Math.max(10,Math.round((f.tgt?f.tgt.alt:20000)/1000))}.`);sfx.jet()}
+    if(S.t>=f.launchAt){f.state=f.tgt?'dash':f.cap?'cap':'rtb';f.airT=S.t;f.gs=180;f.alt=f.pair.base.elev;f.hdg=f.tgt?brg(f,f.tgt):(f.hdg+180)%360;if(S.cam&&S.cam.f===f)camShow('air',f);mil(f,`Airborne, two jets. Climbing angels ${Math.max(10,Math.round((f.tgt?f.tgt.alt:20000)/1000))}.`);sfx.jet()}
     return;
   }
   if(f.state==='escort'&&f.border&&f.tgt&&!f.tgt.gone&&!inCH(f.tgt)){f.outT=(f.outT||0)+dt;if(f.outT>20){mil(f,`Tally two ${f.border} joining — they have the target. ${f.pair.cs} returning to base.`);f.state='rtb';f.tgt=null;f.border=null}}
@@ -944,6 +944,11 @@ function stepF(f,dt){
     if(mine&&!f.c2&&dd<32&&dd>10){f.c2=true;mil(f,`${cs}, contact, bearing ${h3(brg(f,t))}, ${Math.round(dd)} miles, ${flTxt(t.alt)}, ${Math.abs(adiff(t.hdg,brg(t,f)))<60?'hot':'cold'}. Judy.`)}
     if(mine&&!f.c3&&dd<7&&dd>2.4){f.c3=true;mil(f,pick([`${cs}, visual. Closing for identification.`,`${cs}, eyes on. Moving in for a look.`]))}
     if(dd<2.2&&Math.abs(t.alt-f.alt)<1500){f.state='escort';f.nextStat=S.t+rnd(90,120);onIntercept(f)}
+  }else if(f.state==='escort'&&t&&!t.gone&&f.after&&(()=>{
+      // escort after the case: finish it — on short final, at the border, or once Swiss Radar has it for good
+      const ap=t.mode==='follow'&&t.apt?t.apt:null,fin=ap&&dist(t,ap)<5&&t.alt<(ap.elev||1500)+3000,out=!inCH(t),long=!ap&&S.t-f.afterT>720;
+      if(!(fin||out||long))return false;mil(f,fin?`${f.pair.cs}, ${t.hidden?'target':t.cs} is on short final at ${ap.name}. Escort complete, returning to base.`:out?`${f.pair.cs}, ${t.hidden?'target':t.cs} has left Swiss airspace. Escort complete, returning to base.`:`${f.pair.cs}, Swiss Radar has ${t.cs} under control. Escort complete, returning to base.`);
+      f.after=false;f.tgt=null;f.state='rtb';return true})()){
   }else if(f.state==='escort'&&t&&!t.gone){
     const I=S.inc;if(I&&!I.done&&I.ac===t&&S.t>=(f.nextStat||0)&&!I.pending){f.nextStat=S.t+rnd(100,140);
       const rem={hypoxia:'No change in the cockpit.',radiofail:'Crew is waving, still on their flight plan.',enemyProbe:'They are holding formation.',enemyRecon:'Camera turret is tracking the ground.',hijackNeg:'Curtains closed in the cockpit.',hijackHostile:'No reaction to us.',state:'Crew is ignoring us.',ga:'Pilot keeps looking at his map.'}[I.kind]||'';
@@ -955,7 +960,8 @@ function stepF(f,dt){
     const dc=dist(f,f.cap);const want=dc>5?brg(f,f.cap):(f.hdg+90)%360,d=adiff(f.hdg,want);f.hdg=(f.hdg+clamp(d,-2.2*dt,2.2*dt)+360)%360;
     f.gs+=clamp(380-f.gs,-15*dt,10*dt);f.alt+=clamp(26000-f.alt,-150*dt,150*dt);f.fuel=Math.max(0,f.fuel-dt*.0035);
     if(f.fuel<35&&!f.bingo){f.bingo=true;f.state='rtb';mil(f,'Off station, fuel. Returning to base — the next pair will relieve us.')}
-  }else if(f.state!=='rtb')f.state='rtb';
+    else if(f.capUntil&&S.t>f.capUntil){f.capUntil=0;f.cap=null;f.state='rtb';mil(f,`${f.pair.cs}, patrol complete. Returning to ${f.pair.base.name}.`)}
+  }else if(f.state!=='rtb'){if(f.after&&t&&t.gone)mil(f,`${f.pair.cs}, ${t.cs} is down safely. Escort complete, returning to base.`);f.after=false;f.state='rtb'}
   if(f.state==='rtb'){const b=f.pair.base,want=brg(f,b),d=adiff(f.hdg,want);f.hdg=(f.hdg+clamp(d,-6*dt,6*dt)+360)%360;f.gs+=clamp(420-f.gs,-15*dt,10*dt);f.alt+=clamp(b.elev+3000-f.alt,-200*dt,200*dt);
     if(dist(f,b)<2){f.gone=true;f.pair.state='turn';f.pair.readyAt=S.t+120;log('sys','Operations',`${f.pair.cs} landed at ${b.name}, refuelling.`,true)}}
   const m=f.gs*dt/3600;f.x+=m*Math.sin(f.hdg*D2R);f.y+=m*Math.cos(f.hdg*D2R);
@@ -1159,9 +1165,9 @@ const DASH=sup=>sup?760:540;
 function interceptEta(from,a,delay,spd){const s=spd/3600,v=a.gs/3600,hx=Math.sin(a.hdg*D2R),hy=Math.cos(a.hdg*D2R);for(let T=Math.max(0,delay);T<delay+3600;T+=4){const px=a.x+v*T*hx,py=a.y+v*T*hy;if(Math.hypot(px-from.x,py-from.y)<=s*(T-delay)+2)return T}return delay+3600}
 let scrSel=0;
 function pairOptions(I){
-  const out=[];const airs=S.fighters.filter(f=>(f.state==='rtb'||f.state==='cap'||(f.task&&f.state!=='launch'))&&!f.gone&&!f.bingo);
+  const out=[];const airs=S.fighters.filter(f=>(f.state==='rtb'||f.state==='cap'||f.after||(f.task&&f.state!=='launch'))&&!f.gone&&!f.bingo);
   const sp=DASH($('#supSonic').checked);
-  for(const air of airs)out.push({kind:'air',f:air,pair:air.pair,eta:interceptEta(air,I.ac,0,sp),meta:air.task?`On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`:air.state==='cap'?`On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`:`Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`});
+  for(const air of airs)out.push({kind:'air',f:air,pair:air.pair,eta:interceptEta(air,I.ac,0,sp),meta:air.task?`On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`:air.after?`Escorting ${air.tgt?air.tgt.cs:'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`:air.state==='cap'?`On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`:`Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`});
   for(const p of PAIRS){if(airs.some(f=>f.pair===p))continue;const ok=p.state==='ready';out.push({kind:'base',pair:p,ok,eta:interceptEta(p.base,I.ac,p.delay,sp),meta:`${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok?p.role:p.state==='turn'?`Refuelling — ready in ${mmss(p.readyAt-S.t)}`:'Committed'}`})}
   return out;
 }
@@ -1189,7 +1195,7 @@ function doScramble(){
   I.scr=1;I.scrBeforeGuard=!I.guard;I.pair=o.pair;engage();
   const vec=h3(brg(o.kind==='air'?o.f:o.pair.base,a)),ang=Math.max(10,Math.round(a.alt/1000));
   const night=hourNow()>=22||hourNow()<6;trust(-2,'Scramble: jets cost money and noise');if(sup)trust(-1,'Supersonic dash');if(night&&o.kind!=='air'){trust(-2,'Jets woke people up at night',S.nightNews?null:`Fighter jets wake residents around ${o.pair.base.name}`);S.nightNews=true}
-  if(o.kind==='air'){const f=o.f;if(f.task){f.task=false;log('ops','Operations','Live mission abandoned — the pair is needed elsewhere.',true);if(S.card&&S.card.kind==='live')closeCard()}f.tgt=a;f.state='dash';f.sup=sup;f.d0=null;f.pair.state='busy';I.f=f;
+  if(o.kind==='air'){const f=o.f;if(f.after){f.after=false;log('ops','Operations',`${f.pair.cs} leaves its escort — needed elsewhere.`,true)}if(f.task){f.task=false;log('ops','Operations','Live mission abandoned — the pair is needed elsewhere.',true);if(S.card&&S.card.kind==='live')closeCard()}f.tgt=a;f.state='dash';f.sup=sup;f.d0=null;f.cap=f.capUntil?null:f.cap;f.capUntil=0;f.pair.state='busy';I.f=f;
     flash();xmit(a,'Operations',f.cap?`${f.pair.cs}, commit! Vector ${vec}, angels ${ang}, ${sup?'gate':'buster'}. Target ${a.hidden?'unknown track':a.cs}.`:`${f.pair.cs}, re-tasked. Vector ${vec}, angels ${ang}, ${sup?'gate':'buster'}. Target ${a.hidden?'unknown track':a.cs}.`,'aoc',{ops:true});later(3,()=>{if(!f.gone)mil(f,`${f.pair.cs}, committing, heading ${vec}.`)});act(`Re-tasked ${f.pair.cs}, already airborne${sup?', supersonic authorized':''}.`);sfx.horn();buildInc();return}
   const p=o.pair;p.state='busy';
   const f={isF:true,pair:p,x:p.base.x,y:p.base.y,alt:p.base.elev,gs:0,hdg:brg(p.base,a),state:'launch',t0:S.t,launchAt:S.t+p.delay,tgt:a,trail:[],fuel:100,sup,booms:new Set()};
@@ -1671,7 +1677,10 @@ function launchTask(p,a){
   xmit(a,'Operations',`${p.cs}, live mission. Identify ${a.tel}, ${flTxt(a.alt)}, ${nearTown(a)}.`,'aoc',{ops:true});
   showCard('Live mission','in progress',`${p.cs} is on its way to identify ${a.tel}.`,[['Abandon',()=>{abandonTask();}]]);
 }
-function abandonTask(){const c=S.card;if(!c||c.kind!=='live')return;if(c.f&&!c.f.gone){c.f.task=false;if(c.f.state==='launch'){c.f.gone=true;c.f.pair.state='ready'}else if(c.f.tgt===c.ac){c.f.state='rtb';c.f.tgt=null}}log('ops','Operations','Live mission abandoned.',true);closeCard()}
+function abandonTask(){const c=S.card;if(!c||c.kind!=='live')return;if(c.f&&!c.f.gone)holdPatrol(c.f,'Live mission cancelled');log('ops','Operations','Live mission abandoned.',true);closeCard()}
+// a pair that is no longer needed stays airborne on patrol for a while — visible and ready to be re-tasked — then flies home
+function holdPatrol(f,why){f.task=false;f.after=false;f.tgt=null;const ground=f.state==='launch';f.cap=ground||!inCH(f)?{x:f.pair.base.x,y:f.pair.base.y}:{x:f.x,y:f.y};f.capUntil=S.t+(ground?f.pair.delay:0)+rnd(900,1200);
+  if(!ground)f.state='cap';xmit(null,'Operations',`${f.pair.cs}, ${why.toLowerCase()}. Hold combat air patrol ${ground?'over '+f.pair.base.name+' once airborne':nearTown(f)}.`,'aoc',{ops:true});later(3,()=>{if(!f.gone)mil(f,`${f.pair.cs}, copy, ${ground?'continuing the take-off, then patrol':'setting up a patrol orbit'}.`)})}
 function taskDone(f){
   const c=S.card,a=f.tgt;f.task=false;f.state='rtb';f.tgt=null;if(!c||c.kind!=='live'||!a)return;
   mil({...f,tgt:a},`Tally one. ${TYPES[a.type][0]}, ${a.statecl.air} markings, ${a.reg}. Matches the clearance. Live mission complete.`);
@@ -1848,7 +1857,10 @@ function resolve(code,I0){
   else if(code==='reached'){a.gone=true;S.fx.push({type:'x',x:a.x,y:a.y,t:S.t,life:60});sfx.boom()}
   if(a.kind==='mil'){a.off=true;if(code!=='reached'&&a.mode==='target'){a.mode='hdg';a.holdHdg=brg(a,a.home)}}
   const ho=code==='handover'&&I.ho;
-  for(const f of S.fighters)if(f.tgt===a&&f.state!=='launch'){if(ho&&I.ho.to.who==='af'&&I.ho.exit.leaving&&f.state==='escort')f.border=I.ho.to.jets;else if(f.cap&&f.fuel>40){f.state='cap';f.tgt=null;later(6,()=>{if(!f.gone)mil(f,`Back on station, angels ${Math.round(f.alt/1000)}.`)})}else{f.state='rtb';f.tgt=null}}else if(f.tgt===a&&f.state==='launch'){f.gone=true;f.pair.state='ready'}
+  for(const f of S.fighters)if(f.tgt===a&&f.state!=='launch'){if(ho&&I.ho.to.who==='af'&&I.ho.exit.leaving&&f.state==='escort')f.border=I.ho.to.jets;
+    // a closed case does not end an escort: the pair stays alongside until it lands or is clear
+    else if(f.state==='escort'&&!a.gone&&!['shot','shotInnocent','shotBalloon','reached'].includes(code)&&(a.mode==='follow'||!isFA(k))){f.after=true;f.afterT=S.t;const land=a.mode==='follow'&&a.apt&&inCH(a.apt)?a.apt:null;later(2,()=>{if(!f.gone&&f.after)mil(f,`${f.pair.cs}, copy, case closed. ${land?`We stay with ${a.hidden?'the target':a.cs} until it lands at ${land.name}.`:`We stay with ${a.hidden?'the target':a.cs} until it is clear.`}`)})}
+    else if(f.cap&&f.fuel>40){f.state='cap';f.tgt=null;later(6,()=>{if(!f.gone)mil(f,`Back on station, angels ${Math.round(f.alt/1000)}.`)})}else{f.state='rtb';f.tgt=null}}else if(f.tgt===a&&f.state==='launch'){f.gone=true;f.pair.state='ready'}
   log(pts<0?'bad':'ops','Operations',`Incident closed: ${title}.`,true);
   $('#score').textContent=S.score;$('#scr').hidden=true;$('#ho').hidden=true;$('#mission').hidden=true;buildInc();renderTrack();
   setTimeout(()=>showDebrief(I,code,pts,title,why,eye),['shot','shotInnocent','reached'].includes(code)?2200:900);
