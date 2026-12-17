@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hot Mission: Swiss air policing</title>
-<meta name="claude:search" content="A full-screen radar game set over Switzerland: simulated airline and light-aircraft traffic flies real beacon-to-beacon routes across a green air-defence display. Click any aircraft to see its route and every radio call it has made, and call it on the guard frequency. Now and then a track quietly turns red: spot it, then scramble fighters, signal, fire flares and, only with authorization, order a shoot-down. Each incident ends with a debrief revealing what was really happening. Resembles an air traffic control or air defence simulator.">
+<meta name="claude:search" content="A full-screen radar game set over Switzerland: airline and light-aircraft traffic flies real routes across a green air-defence display. Spot the track that turns red, call it on the guard frequency, scramble fighters, signal, fire flares and, only with authorization, order a shoot-down; a debrief shows what was really happening. A story mode builds an air force over fifteen days through parliament votes, and a tutorial teaches the basics. Resembles an air defence or air traffic control simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -41,7 +41,25 @@ h1 span{color:var(--hot)}
 .radio-lamp i{width:10px;height:10px;border-radius:50%;background:#18392a}
 .radio-lamp.rx i{background:var(--ph);box-shadow:0 0 10px var(--ph)}
 .radio-lamp.tx i{background:var(--hot);box-shadow:0 0 10px var(--hot)}
-@media(max-width:600px){h1{font-size:24px}header{gap:6px}.hstat{margin-left:0}.pill{padding:0 8px}.pill.lbl span{display:none}.seg button{min-width:40px;padding:0 6px}}
+.pill.clk b{font-size:19px;color:#fff;letter-spacing:.02em}
+#moreBtn{display:none}.hmenu{display:contents}
+@media(max-width:1360px){#moreBtn{display:block}
+  .hmenu{display:none;position:absolute;right:12px;top:calc(100% + 6px);z-index:20;flex-direction:column;gap:6px;padding:8px;background:#0b1c14;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.6);min-width:180px}
+  .hmenu.open{display:flex}.hmenu .tgl{text-align:left;width:100%}}
+/* narrower desktops: keep the bar on one row */
+@media(max-width:1200px) and (min-width:601px){h1{font-size:23px}.radio-lamp{font-size:0;gap:0;padding:0 2px}header{gap:6px 10px}.pill{padding:0 8px}.seg button{min-width:38px;padding:0 6px}.pill.trust>i{width:26px}#mission{padding:0 9px}}
+/* phone: two compact rows instead of four */
+@media(max-width:600px){
+  header{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto auto;align-items:center;gap:6px 5px;padding:7px 10px}
+  .hstat{display:contents}h1{font-size:19px;grid-area:1/1}.radio-lamp{grid-area:1/2;padding:0;font-size:0;gap:0}.radio-lamp i{width:9px;height:9px}
+  .pill{min-height:38px;padding:0 7px}.pill.clk{grid-area:1/4}.pill.clk b{font-size:15px}
+  .hstat>.pill:not(.clk):not(.trust):not(.lbl),#trustPill{flex-direction:column;justify-content:center;align-items:flex-start;gap:0;font-size:10.5px;line-height:1.15;padding:0 7px}
+  .hstat>.pill:not(.clk):not(.trust):not(.lbl){grid-area:1/5}#trustPill{grid-area:1/6}.pill b{font-size:15px}.pill.trust>i{display:none}.pill.lbl{display:none}
+  #moreBtn{grid-area:1/7;min-height:38px;padding:0 9px;font-size:13px}
+  #lvlTag{grid-area:2/1/3/4;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .seg{grid-area:2/4/3/8}.seg button{min-width:0;flex:1;padding:0 2px;min-height:40px;font-size:14px}
+  #mission{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);min-height:38px;z-index:9;box-shadow:0 6px 18px rgba(0,0,0,.5);background:#2a0f0b;white-space:nowrap}
+  claude-share{display:none}}
 </style>
 <header>
   <h1>Hot <span>Mission</span></h1>
@@ -49,16 +67,19 @@ h1 span{color:var(--hot)}
   <span id="lvlTag">TENSE</span>
   <div class="hstat">
     <button id="mission" hidden></button>
-    <div class="pill lbl"><span>Time</span> <b id="clock">14:00:00</b></div>
+    <div class="pill clk" title="Local time"><b id="clock">14:00:00</b></div>
     <div class="seg" role="group" aria-label="Game speed" id="speeds">
       <button data-s="0" aria-label="Pause">II</button><button data-s="1">1×</button><button data-s="2" class="on">2×</button><button data-s="4">4×</button><button data-s="8">8×</button>
     </div>
     <div class="pill">Score <b id="score">0</b></div>
     <div class="pill trust" id="trustPill" title="How much Bern trusts your judgement. Over-reacting drains it; calm, correct calls build it."><span>Trust</span> <b id="trust">70</b><i><i id="trustBar"></i></i><span id="trustChip" hidden></span></div>
     <div class="pill lbl"><span>Incidents</span> <b id="incCount">0</b></div>
+    <button class="tgl" id="moreBtn" aria-expanded="false" aria-controls="hmenu">Menu</button>
+    <div class="hmenu" id="hmenu">
     <button class="tgl" id="snd" aria-pressed="true">Sound</button>
     <button class="tgl" id="vox" aria-pressed="true">Voices</button>
     <button class="tgl" id="endShift">End shift</button>
+    </div>
     <claude-share></claude-share>
   </div>
 </header>
@@ -68,7 +89,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px}
 @media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 360px}}
 @media(max-width:900px){main{display:block}}
 #scope{position:relative;min-height:0;overflow:hidden}
-@media(max-width:900px){#scope{height:64svh;min-height:340px}}
+@media(max-width:900px){header{position:sticky;top:0}#scope{position:sticky;top:var(--hh,64px);z-index:5;height:44svh;min-height:260px;box-shadow:0 8px 18px rgba(0,0,0,.55)}aside{position:relative;z-index:1}body.tut #scope{height:36svh}}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #cv.hand{cursor:pointer}
 .zoom{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px}
@@ -85,7 +106,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px}
 #cam[hidden]{display:none}
 #camCv{width:100%;height:100%;display:block}
 #camX{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:8px;border:1px solid rgba(127,220,255,.5);background:rgba(2,9,6,.75);color:#d8f4ff;font-size:18px;line-height:1}
-@media(max-width:600px){#cam{left:10px;right:10px;width:auto;bottom:10px;height:170px}}
+@media(max-width:600px){#cam{left:10px;right:10px;width:auto;bottom:10px;height:140px}}
 #call{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(470px,calc(100% - 130px));background:#0b1c14;border:1px solid var(--ph);border-radius:16px;padding:12px 14px;box-shadow:0 12px 44px rgba(0,0,0,.65)}
 #call[hidden]{display:none}
 .callHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -129,21 +150,33 @@ aside>.card{flex:none}
 .card h2{margin:0;font-size:16px;padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .card h2 small{font-weight:400;color:var(--dim);font-size:13px}
 #selCard.on{border-color:var(--hot);box-shadow:0 0 0 1px var(--hot)}
-#selCard.on h2{background:rgba(255,90,74,.14);color:#ffd9d4}
+#selCard.on h2{background:repeating-linear-gradient(-45deg,rgba(255,90,74,.26) 0 12px,rgba(255,90,74,.1) 12px 24px);color:#fff;font-size:17px;border-bottom-color:rgba(255,90,74,.55);padding:11px 12px}
+#selCard.on h2 small{color:#ffd9d4}
 .quiet{padding:12px;color:var(--dim);margin:0;font-size:15px}
 .trk{padding:8px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 12px;font-size:15px;margin:0}
 .trk dt{color:var(--dim)}
 .trk dd{margin:0}
 .trk dd.rt{font-family:var(--mono);font-size:13px;line-height:1.4}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 12px}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px;padding:2px 12px 10px}
+.cells div{background:#06140e;border:1px solid #173527;border-radius:8px;padding:4px 8px}
+.cells small{display:block;color:var(--dim);font-size:12px;line-height:1.3}
+.cells b{display:block;font-family:var(--mono);font-weight:400;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;color:var(--ink)}
 .facts div{background:var(--bg);border-radius:8px;padding:3px 8px}
 .facts small{display:block;color:var(--dim);font-size:12px}
 .facts b{font-family:var(--mono);font-weight:400;font-size:16px}
 #threat{margin:0 12px 8px;font-size:14px;color:var(--hot);font-weight:600}
 #threat:empty{display:none}
-.ladder{list-style:none;margin:0;padding:0 12px 12px;display:grid;gap:7px}
+.ladder{list-style:none;margin:0;padding:0 12px 12px;display:grid;gap:7px;position:relative}
+.ladder::before{content:'';position:absolute;left:21px;top:16px;bottom:30px;width:2px;background:linear-gradient(var(--line),var(--line)) ;opacity:.9}
+.ladder li{position:relative}
+.ladder li.stg{grid-template-columns:20px minmax(0,1fr);margin-top:8px;align-items:center}
+.ladder li.stg::before{content:'';justify-self:center;width:9px;height:9px;transform:rotate(45deg);background:var(--panel);border:2px solid var(--ph)}
+.ladder li.stg span{font-size:13px;font-weight:700;color:var(--ph);letter-spacing:.01em}
+.ladder li.stg.force::before{border-color:var(--hot)}.ladder li.stg.force span{color:#ff8f84}
+.act.hintb{background:none;border:1px dashed var(--line);font-weight:500;color:var(--dim);min-height:38px;font-size:14px}
 .ladder li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:3px 8px;align-items:start}
-.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);margin-top:15px}
+.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);margin-top:15px;justify-self:center;background:var(--panel);position:relative}
 .dot.ok{background:var(--ph);border-color:var(--ph)}
 .dot.bad{background:var(--hot);border-color:var(--hot)}
 .dot.run{border-color:var(--mil);animation:flash 1s infinite}
@@ -292,7 +325,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 #coachBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#coachBtns:empty{display:none}#coachBtns button{min-height:44px;padding:8px 16px;border-radius:10px;font-weight:700;border:0;background:#ffd56b;color:#1d1503}#coachBtns button.sec{background:none;border:1px solid var(--line);color:var(--ink)}
 #coach.top{top:72px;left:70px;bottom:auto}@media(max-width:900px){#coach.top{top:8px}}
 .tutHi{outline:3px solid #ffd56b!important;outline-offset:2px;animation:tutP 1.1s ease-in-out infinite}@keyframes tutP{50%{outline-color:rgba(255,213,107,.2)}}
-@media(max-width:900px){#coach{left:8px;right:8px;bottom:8px;width:auto;max-height:40vh;overflow:auto;padding:8px 12px 10px}#coach h3{font-size:17px}#coach p{font-size:14px}}.vbad{color:#ffb38a}
+@media(max-width:900px){#coach{left:8px;right:8px;bottom:8px;width:auto;max-height:30vh;overflow:auto;padding:7px 12px 9px}#coach h3{font-size:16px;margin:0 0 2px}#coach p{font-size:13.5px;line-height:1.38}#coachBtns button{min-height:40px}}.vbad{color:#ffb38a}
 .act.close{background:#5ef08f;border-color:#5ef08f;color:#06150c}
 .solved{background:rgba(94,240,143,.12);border:1px solid rgba(94,240,143,.55);border-radius:10px;padding:8px 11px;font-size:14px;line-height:1.35;color:#dfffea}.solved b{color:#5ef08f}
 .going{background:rgba(255,213,107,.08);border:1px solid rgba(255,213,107,.4);border-radius:10px;padding:8px 11px;font-size:14px;line-height:1.35;color:#fff3cf}
@@ -1938,7 +1971,12 @@ function showReport(relieved){
   $('#keep').hidden=relieved;
   $('#keep').onclick=()=>{$('#deb').hidden=true;S.modal=false;if(S.inc&&S.inc.done){S.inc=null;S.nextInc=S.t+incGap()}};
 }
-$('#endShift').onclick=showReport;
+$('#endShift').onclick=()=>{closeMenu();showReport()};
+function closeMenu(){$('#hmenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false')}
+$('#moreBtn').onclick=e=>{e.stopPropagation();const o=!$('#hmenu').classList.contains('open');$('#hmenu').classList.toggle('open',o);$('#moreBtn').setAttribute('aria-expanded',String(o));sfx.click()};
+document.addEventListener('click',e=>{if(!e.target.closest('#hmenu,#moreBtn'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+{const hh=()=>document.documentElement.style.setProperty('--hh',$('header').offsetHeight+'px');hh();new ResizeObserver(hh).observe($('header'))}
 
 /* ---------- Swiss Radar phone call ---------- */
 let ringT=0,callTO=0;
@@ -2174,10 +2212,14 @@ function drawCam(ts){
 }
 
 /* ---------- selection panel ---------- */
+const bandTop=()=>($('header').offsetHeight||0)+(innerWidth<=900?($('#scope').offsetHeight||0):0);
+// on a phone the map is pinned: bring the card up under it when a track is picked
+function phoneReveal(el){if(innerWidth>900||!el)return;const r=el.getBoundingClientRect(),top=bandTop();if(r.top<top-2||r.top>innerHeight-140)window.scrollBy({top:r.top-top-6,behavior:'smooth'})}
 function select(o){
   S.sel=o;if(o)sfx.click();
   const I=I_();if(I&&o===I.ac&&!I.noticed){I.noticed=true;I.noticedAt=S.t;act('You opened the track.')}
   renderTrack();renderRadio();renderAcComms(true);buildInc();
+  if(o&&!S.tut)requestAnimationFrame(()=>phoneReveal($('#selCard')));
 }
 function centerOn(o){S.view.x=o.x;S.view.y=o.y}
 const STAGES=['Alert','Crews','Engines','Taxi','Take-off','En route','Intercept'];
@@ -2202,26 +2244,30 @@ function buildInc(){
   const authSt=I.auth==='pending'?`Asking the ${aWho} for a decision…`:I.auth==='granted'?(isEnemy(I.kind)?'Granted — engage':'Granted — use of force as a last resort'):I.auth==='denied'?(authMiss.length?`Denied. Still needed: ${authMiss.join('; ')}`:'Denied earlier — everything needed is there now. Ask again'):
     I.brief==='busy'?`Briefing the ${aWho}…`:I.brief==='done'?(authMiss.length?`${aWho} on the line. Still needed: ${authMiss.join('; ')}`:`${aWho} on the line. Everything needed is there — you can ask now`):
     (I.kind==='enemyProbe'?'Needs a warning, an identification and a hostile act':I.kind==='enemyRecon'?'Needs an identification inside Swiss airspace':I.kind==='enemyStrike'?'Needs a warning on 121.5, an identification and a target':'Needs: radio attempt, intercept, signals and flares ignored, and a threat')+'. Brief early so the decision comes fast — it only costs trust (−2) if the case turns out harmless';
-    I.kind==='enemyProbe'?'Needs a warning, an identification and a hostile act':I.kind==='enemyRecon'?'Needs an identification inside Swiss airspace':I.kind==='enemyStrike'?'Needs a warning on 121.5, an identification and a target':'Needs: radio attempt, intercept, signals and flares ignored, and a threat';
   const fireF=I.auth==='granted'&&f&&f.state==='escort'&&!I.fired,fireG=I.auth==='granted'&&g&&!I.fired;
   const sc=settledCode(I),prog=!sc&&(I.talked||I.kind==='hijackNeg'&&I.flr===2)?`Complying: they agreed to land at ${a.apt?a.apt.name:'an airport'}. The hijackers are still on board — keep your fighters alongside until it lands.`:'';
   const advs=(I.advice||[]).slice(-2),invs=invOptions(I),canTalk=TALK_KINDS.includes(I.kind)&&I.heard&&I.heard.length&&(I.talkN||0)<5&&!I.talked;
   box.innerHTML=`<p id="threat"></p>${advs.length?`<div id="adv">${advs.map(v=>`<p><b>${esc(v.who)}:</b> ${esc(v.txt)}</p>`).join('')}</div>`:''}
   <ol class="ladder">
    <li>${dot('bad')}<div class="act" style="background:none;border-style:dashed;font-weight:500">${esc(alertLine(I))}</div></li>
-   ${sc?`<li>${dot('ok')}<div class="solved"><b>Solved.</b> ${esc(settledWhy(I))} You can close the case now — or it closes by itself.</div></li>`:prog?`<li>${dot('run')}<div class="going">${esc(prog)}</div></li>`:''}
-   <li>${dot(I.hint?'ok':'')}${I.hint?`<div class="act" style="background:none;font-weight:500;line-height:1.35">Analyst: ${esc(HINTS[I.kind])}</div>`:`<button class="act" id="bHint" title="Key: H" ${sc?'disabled':''}>Ask the duty analyst for a hint (−10)</button>`}</li>
+   ${sc?`<li>${dot('ok')}<div class="solved"><b>Solved.</b> ${esc(settledWhy(I))} You can close the case now — or it closes by itself.</div></li>   <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>`:prog?`<li>${dot('run')}<div class="going">${esc(prog)}</div></li>`:''}
+   <li class="stg"><span>Find out</span></li>
    <li>${dot(I.guard?'ok':'')}<button class="act" id="bGuard" title="Key: G" ${I.pending||I.guardTries>=3||sc?'disabled':''}>Try contact on Guard 121.5${I.guardTries?' (again)':''}</button><div class="st">${I.guard?`Called ${I.guardTries}× — other calls are under Guard below`:''}</div></li>
    ${canTalk?`<li>${dot(I.talkBusy?'run':I.talked?'ok':'')}<div class="talkg">${talkOpts(I).map(([k,l])=>`<button class="act" data-talk="${k}" ${I.talkBusy||I.pending||sc?'disabled':''}>${esc(l)}</button>`).join('')}</div><div class="st">${I.talkBusy?'Waiting for an answer…':'Talk to them on 121.5'}</div></li>`:''}
    ${invs.length?`<li>${dot(I.invBusy?'run':I.inv&&Object.keys(I.inv).length?'ok':'')}<div class="invg">${invs.map(id=>`<button class="act" data-inv="${id}" ${I.invBusy||(I.inv&&I.inv[id])||sc?'disabled':''}>${esc(INV[id][0])}</button>`).join('')}</div>
      <div class="invres">${I.invBusy?`<p>${esc(INV[I.invBusy][0])}…</p>`:''}${I.inv?Object.values(I.inv).map(v=>`<p><b>${esc(v.who)}:</b> ${esc(v.txt)}</p>`).join(''):''}</div></li>`:''}
+   <li>${dot(I.hint?'ok':'')}${I.hint?`<div class="act" style="background:none;font-weight:500;line-height:1.35">Analyst: ${esc(HINTS[I.kind])}</div>`:`<button class="act hintb" id="bHint" title="Key: H" ${sc?'disabled':''}>Stuck? Ask the duty analyst for a hint (−10)</button>`}</li>
+   <li class="stg"><span>Get eyes on it</span></li>
    <li>${dot(I.scr?(I.icpt?'ok':'run'):'')}${f?`<div class="qra" id="qra"></div>`:`<button class="act mil" id="bScr" title="Key: S" ${anyPair&&!sc?'':'disabled'}>Scramble fighters…</button>`}<div class="st">${f?'':anyPair?'Opens the scramble order':'No pair ready — back on alert soon'}</div></li>
    <li>${dot(I.sig===2?'ok':I.sig===-1?'bad':I.sig?'run':'')}<button class="act" id="bSig" title="Key: W" ${!I.icpt||I.sig||I.pending||!f||f.state!=='escort'?'disabled':''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt||!f||f.state!=='escort'&&!I.sig?'Needs fighters alongside':I.sig===2?'Complying':I.sig===-1?'Ignored':''}</div></li>
    <li>${dot(I.flr===2?'ok':I.flr===-1?'bad':I.flr?'run':'')}<button class="act" id="bFlr" title="Key: F" ${I.sig!==-1||I.flr||I.pending||!f||f.state!=='escort'?'disabled':''}>Fire warning flares</button><div class="st">${I.sig!==-1&&!I.flr?'Only after signals are ignored':I.flr===2?'Complying':I.flr===-1?'Ignored':''}</div></li>
+   <li class="stg force"><span>Use of force (last resort)</span></li>
    <li>${dot(I.auth==='granted'?'ok':I.auth==='denied'?'bad':I.auth==='pending'||I.brief==='busy'?'run':I.brief==='done'?'ok':'')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief||sc?'disabled':''}>${I.brief==='done'?`${aWho} briefed ✓`:I.brief==='busy'?'Briefing…':`Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief!=='done'||I.auth==='pending'||I.auth==='granted'?'disabled':''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
    <li>${dot(I.fired?'bad':'')}<div class="two"><button class="act red ${I.armed==='f'?'arm':''}" id="bFireF" ${fireF?'':'disabled'}>${I.armed==='f'?'Confirm: fire':'Give order to fire'}</button><button class="act red ${I.armed==='g'?'arm':''}" id="bFireG" ${fireG?'':'disabled'}>${I.armed==='g'?'Confirm: launch':'Fire ground-to-air missile'}</button></div>
      <div class="st">${I.fired?'Weapon released':I.auth!=='granted'?'Locked until authorization is granted':`${f&&f.state==='escort'?'Fighters in position':'Fighters not in position'} · ${g?`within ${g.name} range`:GBAD.length?'outside ground air defence range (or too high)':'no ground air defence'}`}</div></li>
-   <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>
+   ${sc?'':`<li class="stg"><span>Not a threat?</span></li>
+   <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>`}
+
   </ol>`;
   if($('#bHint'))$('#bHint').onclick=askHint;
   $('#bGuard').onclick=()=>guard('contact');if($('#bScr'))$('#bScr').onclick=openScramble;$('#bSig').onclick=signals;$('#bFlr').onclick=flares;$('#bAuth').onclick=requestAuth;$('#bBrief').onclick=briefAuth;$('#bHo').onclick=openHandover;$('#bSd').onclick=standDown;
@@ -2256,7 +2302,8 @@ function renderTrack(){
   $('#selTitle').textContent=isInc?`${a.kind==='mil'?'HOSTILE PATTERN':'NOT FOLLOWING ATC'} — ${a.hidden?'unknown':a.cs}`:a.cs;$('#selSub').textContent=a.hidden?'no flight plan':a.airline?a.airline.name:a.statecl?'state flight':a.glider?'glider':a.rega?'Rega rescue helicopter':a.kind==='ga'?'VFR':'';
   const rows=a.hidden?[['Callsign','unknown'],['Type','unknown'],['Altitude',flTxt(a.alt)],['Speed',Math.round(a.gs)+' kt'],['Squawk',a.sqk==='none'?'none — transponder off':a.sqk],['Route','No flight plan']]:
    [['Callsign',a.cs+(a.tel&&a.tel!==a.cs?` (“${a.tel}”)`:'')],['Operator',a.airline?`${a.airline.name}, ${a.airline.home}`:a.statecl?`${a.statecl.air} · clearance ${a.statecl.clr}`:a.glider?'Glider pilot':a.kind==='bal'?'MeteoSwiss':a.rega?`Rega, Swiss Air-Rescue · base ${a.rega.n}, ${a.rega.name}`:a.kind==='ga'?'Private pilot':a.kind==='mil'?'Foreign military, unknown':'Foreign state'],['Type',`${TYPES[a.type][0]} · ${a.reg}`],['From → to',`${a.orig} → ${a.dest}`],['Filed route',routeTxt(a),'rt'],['Altitude',flTxt(a.alt)+(a.vs>300?' climbing':a.vs<-300?' descending':'')],['Speed · heading',`${Math.round(a.gs)} kt · ${h3(a.hdg)}°`],['Squawk',a.sqk+(a.ident>S.t?' IDENT':'')],['Frequency',a.nordo?'no radio contact':a.kind==='ga'?(a.ci&&!a.bye?`${a.fis} ${FISF[a.fis]||''}`:'—'):isInc?'not answering':a.off?`handed over to ${a.unit||'the next unit'}${a.freq?' '+a.freq:''}`:a.ci?`${a.unit||'Swiss Radar'} ${a.freq||''}`:'not yet in contact'],['On board',a.kind==='mil'?(a.pax?`${a.pax} pilot${a.pax>1?'s':''}`:'nobody — unmanned'):a.kind==='ga'?`${a.pax}`:`about ${a.pax} people`]];
-  el.innerHTML=`<dl class="trk">${rows.map(r=>`<dt>${esc(r[0])}</dt><dd${r[2]?` class="${r[2]}"`:''}>${esc(r[1])}</dd>`).join('')}</dl>`;
+  const CELL=['Altitude','Speed · heading','Speed','Heading','Squawk'],line=rows.filter(r=>!CELL.includes(r[0])),cell=rows.filter(r=>CELL.includes(r[0])).flatMap(r=>r[0]==='Speed · heading'?[['Speed',`${Math.round(a.gs)} kt`],['Heading',`${h3(a.hdg)}°`]]:[r]);
+  el.innerHTML=`<dl class="trk">${line.map(r=>`<dt>${esc(r[0])}</dt><dd${r[2]?` class="${r[2]}"`:''}>${esc(r[1])}</dd>`).join('')}</dl><div class="cells">${cell.map(r=>`<div><small>${esc(r[0])}</small><b>${esc(String(r[1]).replace(' descending',' ↓').replace(' climbing',' ↑').replace(' — transponder off',''))}</b></div>`).join('')}</div>`;
   $('#accWrap').hidden=false;
 }
 function updRadio(){const a=S.sel,el=$('#radio .msgs');if(!el||!a||a.isF)return;const I=I_(),isInc=I&&I.ac===a,busy=isInc?!!I.pending||I.guardTries>=3:a.busy&&S.t<a.busy;for(const b of el.querySelectorAll('button'))b.disabled=!!busy}
@@ -2430,7 +2477,7 @@ function frame(ts){
   const dtr=Math.min(.1,(ts-lastTs)/1000||0);lastTs=ts;
   if(S.run&&!S.modal&&S.speed){let dt=dtr*S.speed;while(dt>0){const s=Math.min(.25,dt);update(s);dt-=s}}
   draw(ts);drawCam(ts);
-  if(ts-panelT>350){panelT=ts;tutTick();$('#clock').textContent=fmtT(S.t);updInc();updRadio();
+  if(ts-panelT>350){panelT=ts;tutTick();$('#clock').textContent=innerWidth<=600?fmtT(S.t).slice(0,5):fmtT(S.t);updInc();updRadio();
     if(S.sel&&S.sel.gone){select(null)}else if(S.sel){renderTrack();renderAcComms()}
     const I=I_();if(I&&I.engaged)$('#mission').textContent=`Mission: ${I.ac.hidden?'unknown':I.ac.cs}`}
 }
@@ -2483,7 +2530,7 @@ function tutTop(){if(innerWidth<=900)window.scrollTo({top:0,behavior:'smooth'})}
 function tutScroll(el){
   if(!el)return;
   if(el.closest('.modal')||el.closest('#call'))el.scrollIntoView({block:'center',behavior:'smooth'});
-  else if(innerWidth<=900){const r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight*.58)window.scrollBy({top:r.top-innerHeight*.2,behavior:'smooth'})}
+  else if(innerWidth<=900){if(el.closest('header,#scope'))return;const top=bandTop()+6,bottom=innerHeight-($('#coach').hidden?0:$('#coach').offsetHeight)-10,r=el.getBoundingClientRect();if(r.top<top||r.bottom>bottom)window.scrollBy({top:r.top-top-Math.max(0,(bottom-top-r.height)/2),behavior:'smooth'})}
   else el.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function tutHi(st){
@@ -2519,10 +2566,10 @@ function tutTick(){
   const t=st.text();if(t!==T.txt){T.txt=t;$('#coachTxt').textContent=t}
   tutHi(st);
 }
-function tutClear(){$('#coach').hidden=true;document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'))}
+function tutClear(){document.body.classList.remove('tut');$('#coach').hidden=true;document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'))}
 function tutStart(){
   $('#intro').hidden=true;unlock();sfx.chime();newShift({lvl:'real',kinds:['wrongfreq','fa'],wx:'clear',start:14,story:null});
-  S.nextInc=1e9;S.nextCard=1e9;S.nextAmb=1e9;S.tut={i:0,I:null,ring:null,scrolled:-1};
+  S.nextInc=1e9;S.nextCard=1e9;S.nextAmb=1e9;S.tut={i:0,I:null,ring:null,scrolled:-1};document.body.classList.add('tut');
   $('#lvlTag').textContent='TUTORIAL';$('#lvlTag').className='';
   tutGo(0);
 }
