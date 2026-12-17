@@ -146,6 +146,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--
     <span><i style="background:var(--mil)"></i>Swiss Air Force</span>
     <span><i style="border:1px dashed #fff"></i>Filed route</span>
     <span><i style="border:1px dashed var(--hot)"></i>Protected area</span>
+    <span><i style="background:radial-gradient(circle,#e6c14a,#7a8a2a 70%,transparent);border-radius:50%"></i>Showers and storms</span>
   </div>
 </section>
 
@@ -328,6 +329,9 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .freeOnly[hidden],#freeOpts[hidden],#storyOpts[hidden]{display:none!important}
 #newStory.arm{border-color:var(--hot);color:var(--hot)}
 @media(max-width:900px){#setMode{grid-template-columns:1fr}}
+.evbar{height:6px;border-radius:3px;background:#2a2410;margin:0 12px 8px;overflow:hidden}.evbar span{display:block;height:100%;background:#ffc44d}
+.evwarn{margin:0 12px 8px;color:#ffd0c9;font-size:14px}.evrow{padding:0 12px 12px;display:grid;gap:6px}.evrow .note{margin:0;font-size:13px;color:var(--dim)}
+.evinc{margin:0 12px 8px}.evinc .act{min-height:40px}.evinc span{display:inline-block;font-size:13.5px;color:#ffd678;border:1px solid rgba(255,196,77,.5);border-radius:999px;padding:3px 10px}
 /* parliament bill */
 .billtg{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim);margin:4px 0 8px}.billtg select{background:#0b1c14;color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:40px;padding:0 10px;font:inherit;font-size:15px}
 .bill{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:center;margin:6px 0 4px}
@@ -507,6 +511,7 @@ select{color-scheme:dark}
         <li>You can <b>brief the Head of DDPS</b> (or, for enemy aircraft, the Air Force commander) at any time. Once briefed, <b>ask for permission</b> to use force: the decision comes fast, but it is only granted when every condition is met. Briefing is free — unless the case turns out to be harmless (a false alarm or a radio problem): then it costs 2 trust.</li>
         <li>Sure it is <b>not a threat</b> — only a radio failure, say? <b>Brief and hand it over</b> to Swiss Radar, the next controller across the border or the neighbouring country's air defence. Hand over the wrong aircraft and it comes back to you.</li>
         <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
+        <li>Click a <b>protected area</b> (Bern, Zurich, Geneva, the nuclear plants) to <b>order an evacuation</b>. The police need about four minutes. It pays off when a hijacked or attacking aircraft is really heading there — an evacuation for nothing costs points and trust.</li>
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
         <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence. Five blocs vote by rules you can see: your trust, the world mood, the price, recent spending and what they remember of your work. Pick the argument that wins them over. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
         <li>In quiet moments, take on <b>live missions</b> and <b>requests</b> from Swiss Radar, Rega and the police — but your jets may be away when the real emergency starts.</li>
@@ -1116,6 +1121,7 @@ function update(dt){
   S.ac=S.ac.filter(a=>!a.gone);S.fighters=S.fighters.filter(f=>!f.gone);S.missiles=S.missiles.filter(m=>!m.gone);S.fx=S.fx.filter(x=>S.t-x.t<(x.life||20));
   if(S.t>=S.nextSpawn&&S.ac.filter(a=>!a.inc).length<trafficCap()){spawn(false);S.nextSpawn=S.t+rnd(5,12)}
   if(G.story)stReadiness();
+  stepEvac();
   if(!I&&S.t>=S.nextInc&&!(G.story&&S.incN>=ST.plan.quota)){startIncident(nextKind());if(G.story)stHud()}
   if(S.wx.length)stepWx(dt);if(S.run&&!S.relieved)cardTick();
   if(S.nextAmb&&S.t>=S.nextAmb){const war=G.lvl==='war';S.nextAmb=S.t+(war?rnd(140,240):G.lvl==='tense'?rnd(380,620):rnd(600,900));if((war||!I_())&&!S.call)ambientOps(war)}
@@ -1971,6 +1977,12 @@ function resolve(code,I0){
   if(fa&&I.scr&&['guardFalse','airline','standDown'].includes(code))parts.push(['Jets scrambled for a false alarm',-30]);
   if(!fa&&I.scrBeforeGuard&&['wrongfreq','ga','radiofail'].includes(k)&&(code==='airline'||code==='intercept'||code==='landed'&&!I.talked&&(I.sig===2||I.flr===2)))parts.push(['Scrambled before trying the radio',-20]);
   if(I.hint)parts.push(['Asked the analyst for a hint',-10]);
+  const evTrust=[];for(const e of I.evac||[]){const real=REAL_THREAT.includes(k),tgt=(k==='hijackHostile'||k==='enemyStrike')?!!(I.zone&&evKey(I.zone)===evKey(e.z)):k==='hijackNeg'&&e.toward;
+    if(real&&tgt){parts.push([`Evacuated ${e.z.short} before it was too late`,k==='hijackNeg'?30:60]);evTrust.push([3,`Evacuated ${e.z.short} in time`]);if(code==='reached'&&e.prog>0)parts.push([`${e.z.short} was ${Math.round(e.prog*100)}% evacuated when it hit — lives saved`,Math.round(150*e.prog)])}
+    else if(real&&e.toward)parts.push([`Evacuated ${e.z.short} as a precaution — it was flying that way, the target was elsewhere`,0]);
+    else if(real){parts.push([`Evacuated ${e.z.short} — the threat was heading elsewhere`,-30]);evTrust.push([-3,`Evacuated the wrong place (${e.z.short})`])}
+    else{parts.push([`Evacuated ${e.z.short} for nothing`,-60]);evTrust.push([-8,`Evacuated ${e.z.short} for nothing`])}
+    later(30,()=>allClear(e.z))}
   if(I.hoPen)parts.push([I.hoNote,I.hoPen]);
   if(I.sdPen)parts.push([I.sdNote,I.sdPen]);
   if(I.hostage)parts.push(['Threats on the radio made the hijackers turn on the passengers',-40]);
@@ -1990,6 +2002,7 @@ function resolve(code,I0){
     if(I.scr&&fa)trust(-8,'Jets scrambled for a false alarm',`Air Force jets scrambled for ${what}`,I);
     else if(I.scr&&['guard','self'].includes(code))trust(-4,'Jets scrambled, but the radio solved it',null,I);
     if(I.brief&&benignTruth(k))trust(-2,`Briefed the ${authority(I)} about a harmless case`,null,I);
+    for(const [d,w] of evTrust)trust(d,w,d<=-8?`Panic in ${w.split(' ')[1]}: evacuation for nothing`:null,I);
     I.trustTot=(I.trust||[]).reduce((t,x)=>t+x[0],0)}
   if(G.story)stAfterCase(I,code,pts,title);
   const a=I.ac;a.inc=false;a.off=a.kind==='ga'?a.off:false;if(['radiofail','hypoxia','state'].includes(I.kind)&&code!=='recovered'){a.off=true;a.nordo=true}
@@ -2302,6 +2315,32 @@ function drawCam(ts){
 const bandTop=()=>($('header').offsetHeight||0)+(innerWidth<=900?($('#scope').offsetHeight||0):0);
 // on a phone the map is pinned: bring the card up under it when a track is picked
 function phoneReveal(el){if(innerWidth>900||!el)return;const r=el.getBoundingClientRect(),top=bandTop();if(r.top<top-2||r.top>innerHeight-140)window.scrollBy({top:r.top-top-6,behavior:'smooth'})}
+// evacuations: police clear a protected area in about four minutes; worth it only if a real attack is heading there
+const evKey=z=>z&&(z.id||z.name),EVAC_T=240,REAL_THREAT=['hijackNeg','hijackHostile','enemyStrike'];
+function evacTargetOf(I){const th=I&&!I.done?threatInfo(I):null;return th&&th.z!==CTR?th:null}
+function evacuate(z){
+  if(!z||!S.evac||S.evac[evKey(z)]||!S.run)return;const I=S.inc&&!S.inc.done?S.inc:null,th=evacTargetOf(I);
+  const e={z,t0:S.t,I,prog:0,toward:!!(th&&evKey(th.z)===evKey(z))};S.evac[evKey(z)]=e;engage&&I&&engage();
+  log('gov','Cantonal police',`Evacuating ${z.area||z.name}. Sirens are sounding; people are being moved out.`,true);sfx.alarm&&sfx.alarm();
+  if(I){(I.evac||(I.evac=[])).push(e);act(`Ordered the evacuation of ${z.name}.`)}
+  else{const pts=-60;S.score+=pts;$('#score').textContent=S.score;S.results.push({kind:'evac',cs:z.short,code:'evac',pts,title:`Evacuated ${z.short} for nothing`});
+    trust(-8,`Evacuated ${z.short} for nothing`,`Panic in ${z.short}: evacuation ordered, no threat in sight`);later(EVAC_T+60,()=>allClear(z))}
+  renderTrack();buildInc();
+}
+function allClear(z){const e=S.evac&&S.evac[evKey(z)];if(!e)return;delete S.evac[evKey(z)];log('gov','Cantonal police',`All clear in ${z.short}. People are returning.`,true);if(S.zsel===z)renderTrack()}
+function stepEvac(){if(!S.evac)return;for(const e of Object.values(S.evac)){e.prog=Math.min(1,(S.t-e.t0)/EVAC_T);if(e.prog>=1&&!e.done){e.done=true;log('gov','Cantonal police',`${e.z.short}: evacuation complete.`,true)}}}
+function selectZone(z){S.sel=null;S.zsel=z;closeRadio&&closeRadio();sfx.click();renderTrack();renderRbar();buildInc();requestAnimationFrame(()=>phoneReveal($('#selCard')))}
+function renderZone(){
+  const z=S.zsel,el=$('#selBody'),e=S.evac&&S.evac[evKey(z)],I=S.inc&&!S.inc.done?S.inc:null,th=evacTargetOf(I),here=th&&evKey(th.z)===evKey(z);
+  $('#selTitle').textContent=z.name;$('#selSub').textContent=z.mil?'military site':'protected area';$('#accWrap').hidden=true;
+  el.innerHTML=`<dl class="trk"><dt>Area</dt><dd>${esc(z.area||z.name)}</dd><dt>Status</dt><dd>${e?(e.prog>=1?'Evacuated':`Evacuating — ${Math.round(e.prog*100)}%`):'Normal'}</dd></dl>
+    ${e?`<div class="evbar"><span style="width:${Math.round(e.prog*100)}%"></span></div>`:''}
+    ${here?`<p class="evwarn"><b>${esc(I.ac.hidden?'The unknown track':I.ac.cs)}</b> is on course for this area: ${Math.round(th.d)} nm, about ${mmss(th.eta)} at this speed.</p>`:''}
+    <div class="evrow">${e?`<p class="note">${e.I?'All clear once the case is closed.':'All clear in a few minutes.'}</p>`:`<button class="act red ${S.evArm===evKey(z)?'arm':''}" id="bEvac">${S.evArm===evKey(z)?`Confirm: evacuate ${esc(z.short)}`:`Order evacuation of ${esc(z.short)}`}</button>
+    <p class="note">The police need about four minutes. Worth it when a hijacked or attacking aircraft is really heading here — an evacuation for nothing costs 60 points and trust.</p>`}</div>`;
+  if($('#bEvac'))$('#bEvac').onclick=()=>armEvac(z);
+}
+function armEvac(z){if(S.evArm!==z.id){S.evArm=evKey(z);sfx.click();renderTrack();buildInc();setTimeout(()=>{if(S.evArm===evKey(z)){S.evArm=null;renderTrack();buildInc()}},5000);return}S.evArm=null;evacuate(z)}
 // the radio window: guard calls and the whole radio history of the selected aircraft
 const hasRadio=a=>a&&!a.gone&&!a.isF&&!a.prim&&a.kind!=='bal';
 function placeRadio(){const w=$('#rwin');if(innerWidth<=900){document.documentElement.style.setProperty('--band',bandTop()+'px');w.style.left=w.style.top=w.style.bottom='';}}
@@ -2311,7 +2350,7 @@ function renderRwin(){const a=S.sel;if(!S.rwin)return;if(!hasRadio(a)){closeRadi
 function renderRbar(){const a=S.sel,el=$('#rbar');if(!hasRadio(a)){el.innerHTML='';return}const n=(a.comms||[]).length;
   el.innerHTML=`<button id="bRadio" title="Key: R"><span class="rlamp"></span>Radio — guard calls and history<small>${n} call${n===1?'':'s'}</small></button>`;$('#bRadio').onclick=()=>S.rwin?closeRadio():openRadio()}
 function select(o){
-  S.sel=o;if(o)sfx.click();
+  S.sel=o;if(o)S.zsel=null;if(o)sfx.click();
   const I=I_();if(I&&o===I.ac&&!I.noticed){I.noticed=true;I.noticedAt=S.t;act('You opened the track.')}
   renderTrack();renderRbar();renderRadio();renderAcComms(true);if(S.rwin){hasRadio(o)?renderRwin():closeRadio()}buildInc();
   if(o&&!S.tut)requestAnimationFrame(()=>phoneReveal($('#selCard')));
@@ -2342,7 +2381,8 @@ function buildInc(){
   const fireF=I.auth==='granted'&&f&&f.state==='escort'&&!I.fired,fireG=I.auth==='granted'&&g&&!I.fired;
   const sc=settledCode(I),prog=!sc&&(I.talked||I.kind==='hijackNeg'&&I.flr===2)?`Complying: they agreed to land at ${a.apt?a.apt.name:'an airport'}. The hijackers are still on board — keep your fighters alongside until it lands.`:'';
   const advs=(I.advice||[]).slice(-2),invs=invOptions(I),canTalk=TALK_KINDS.includes(I.kind)&&I.heard&&I.heard.length&&(I.talkN||0)<5&&!I.talked;
-  box.innerHTML=`<p id="threat"></p>${advs.length?`<div id="adv">${advs.map(v=>`<p><b>${esc(v.who)}:</b> ${esc(v.txt)}</p>`).join('')}</div>`:''}
+  const evz=evacTargetOf(I),evOn=evz&&S.evac&&S.evac[evKey(evz.z)];
+  box.innerHTML=`<p id="threat"></p>${evz?`<div class="evinc">${evOn?`<span>${esc(evz.z.short)}: ${evOn.prog>=1?'evacuated':'evacuating'}</span>`:`<button class="act red ${S.evArm===evKey(evz.z)?'arm':''}" id="bEvacI">${S.evArm===evKey(evz.z)?`Confirm: evacuate ${esc(evz.z.short)}`:`Evacuate ${esc(evz.z.short)}…`}</button>`}</div>`:''}${advs.length?`<div id="adv">${advs.map(v=>`<p><b>${esc(v.who)}:</b> ${esc(v.txt)}</p>`).join('')}</div>`:''}
   <ol class="ladder">
    <li>${dot('bad')}<div class="act" style="background:none;border-style:dashed;font-weight:500">${esc(alertLine(I))}</div></li>
    ${sc?`<li>${dot('ok')}<div class="solved"><b>Solved.</b> ${esc(settledWhy(I))} You can close the case now — or it closes by itself.</div></li>   <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>`:prog?`<li>${dot('run')}<div class="going">${esc(prog)}</div></li>`:''}
@@ -2364,7 +2404,7 @@ function buildInc(){
    <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>`}
 
   </ol>`;
-  if($('#bHint'))$('#bHint').onclick=askHint;
+  if($('#bHint'))$('#bHint').onclick=askHint;if($('#bEvacI'))$('#bEvacI').onclick=()=>armEvac(evz.z);
   $('#bGuard').onclick=()=>guard('contact');if($('#bScr'))$('#bScr').onclick=openScramble;$('#bSig').onclick=signals;$('#bFlr').onclick=flares;$('#bAuth').onclick=requestAuth;$('#bBrief').onclick=briefAuth;$('#bHo').onclick=openHandover;$('#bSd').onclick=standDown;
   for(const b of box.querySelectorAll('[data-inv]'))b.onclick=()=>investigate(b.dataset.inv);for(const b of box.querySelectorAll('[data-talk]'))b.onclick=()=>sayTo(b.dataset.talk);$('#bFireF').onclick=()=>fire('f');$('#bFireG').onclick=()=>fire('g');
   if(f)$('#qra').innerHTML=`<div class="qhead"><b>${esc(f.pair.cs)}</b><span>2 × ${esc(fType(f.pair).short)} · ${esc(f.pair.base.name)} · ${esc(f.pair.tails)}</span><span class="qeta" id="qEta"></span></div>
@@ -2376,7 +2416,7 @@ let lastSig='';
 function updInc(fromBuild){
   const I=S.inc;if(!I||I.done||S.sel!==I.ac||!$('#threat'))return;const a=I.ac,f=I.f;
   const th=settledCode(I)?null:threatInfo(I);$('#threat').textContent=th?`On course for ${th.z.name}: ${Math.round(th.d)} nm, about ${mmss(th.eta)} at this speed`:(!inCH(a)?'Outside Swiss territory':'');
-  const sig=[I.brief,authChecks(I).map(c=>c[0]?1:0).join(''),settledCode(I),I.pending,I.guard,I.guardTries,I.scr,I.icpt,I.sig,I.flr,I.auth,I.armed,I.fired,!!f,f&&f.state,!!I.hoBusy,!!I.handed,I.invBusy,I.talkBusy,I.sdArm,I.stood,(I.advice||[]).length,I.talked,PAIRS.map(p=>p.state).join(),S.fighters.map(x=>x.state).join(),!!inGbad(a)].join('|');
+  const sig=[S.evArm,(()=>{const t=evacTargetOf(I);return t?evKey(t.z)+(S.evac&&S.evac[evKey(t.z)]?(S.evac[evKey(t.z)].prog>=1?'d':'e'):''):''})(),I.brief,authChecks(I).map(c=>c[0]?1:0).join(''),settledCode(I),I.pending,I.guard,I.guardTries,I.scr,I.icpt,I.sig,I.flr,I.auth,I.armed,I.fired,!!f,f&&f.state,!!I.hoBusy,!!I.handed,I.invBusy,I.talkBusy,I.sdArm,I.stood,(I.advice||[]).length,I.talked,PAIRS.map(p=>p.state).join(),S.fighters.map(x=>x.state).join(),!!inGbad(a)].join('|');
   if(sig!==lastSig&&!fromBuild){lastSig=sig;buildInc();return}lastSig=sig;
   if(f&&$('#qra')){const q=qraState(f,a);
     for(const li of document.querySelectorAll('#qra .stages li')){const i=+li.dataset.i;li.className=i<q.idx?'done':i===q.idx?'now':''}
@@ -2389,6 +2429,7 @@ const wpName=p=>p.nav?p.id:p.name;
 const routeTxt=a=>a.noPlan||!a.plan?'No flight plan':a.plan.filter(p=>p.name).map(wpName).join(' · ');
 function renderTrack(){
   const a=S.sel,el=$('#selBody');
+  if(!a&&S.zsel){renderZone();return}
   if(!a||a.gone){$('#selTitle').textContent='Selected track';$('#selSub').textContent='click a blip';el.innerHTML='<p class="quiet">Click any aircraft to see its route and radio history, and to call it on Guard 121.5. Keep an eye out for tracks that stop following air traffic control.</p>';$('#accWrap').hidden=true;return}
   const I=I_(),isInc=I&&I.ac===a;
   if(a.isF){$('#accWrap').hidden=true;$('#selTitle').textContent=a.pair.cs;$('#selSub').textContent='Swiss Air Force';el.innerHTML=`<dl class="trk"><dt>Aircraft</dt><dd>2 × ${esc(fType(a.pair).name)} · ${esc(a.pair.tails)}</dd><dt>Base</dt><dd>${esc(a.pair.base.name)}</dd><dt>Task</dt><dd>${esc({launch:'Starting up',dash:'Intercept',escort:'Escorting target',rtb:'Returning to base',cap:'Combat air patrol'}[a.state]||a.state)}</dd><dt>Altitude</dt><dd>${esc(flTxt(a.alt))}</dd><dt>Speed</dt><dd>${a.gs>600?'Mach '+(a.gs/573).toFixed(2):Math.round(a.gs)+' kt'}</dd><dt>Fuel</dt><dd>${Math.round(a.fuel)}%</dd></dl>`;return}
@@ -2462,6 +2503,10 @@ function draw(ts){
   const tz=S.inc&&!S.inc.done&&S.inc.zone&&S.inc.zone.mil?S.inc.zone:null;
   for(const z of [...ZONES,CTR,...(tz?[tz]:[])]){ctx.strokeStyle=z===CTR?'rgba(255,90,74,.35)':'rgba(255,90,74,.7)';ctx.beginPath();ctx.arc(X(z),Y(z),Math.max(4,z.r*k),0,7);ctx.stroke()}
   if(tz){ctx.setLineDash([]);ctx.font='12px "Barlow Semi Condensed",sans-serif';ctx.fillStyle='rgba(255,140,128,.95)';ctx.textAlign='left';ctx.fillText(tz.short,X(tz)+Math.max(5,tz.r*k)+3,Y(tz)+4);ctx.setLineDash([4,4])}
+  ctx.setLineDash([]);for(const e of Object.values(S.evac||{})){const z=e.z,rr=Math.max(6,z.r*k)+4;ctx.fillStyle=`rgba(255,196,77,${.10+.08*Math.sin(ts/300)})`;ctx.beginPath();ctx.arc(X(z),Y(z),rr,0,7);ctx.fill();ctx.strokeStyle='rgba(255,196,77,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(z),Y(z),rr,-Math.PI/2,-Math.PI/2+e.prog*Math.PI*2);ctx.stroke();
+    ctx.font='11px "Share Tech Mono",monospace';ctx.fillStyle='rgba(255,214,120,.95)';ctx.textAlign='left';ctx.fillText(e.prog>=1?'EVACUATED':`EVACUATING ${Math.round(e.prog*100)}%`,X(z)+rr+3,Y(z)+16)}
+  if(S.zsel){const z=S.zsel;ctx.strokeStyle='rgba(255,140,128,1)';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(X(z),Y(z),Math.max(6,z.r*k)+2,0,7);ctx.stroke()}
+  ctx.lineWidth=1;ctx.setLineDash([4,4]);
   ctx.strokeStyle=`rgba(${MIL},.25)`;for(const b of GBAD){ctx.beginPath();ctx.arc(X(b),Y(b),b.r*k,0,7);ctx.stroke()}
   ctx.setLineDash([]);ctx.textAlign='left';ctx.textBaseline='alphabetic';
   ctx.font='12px "Barlow Semi Condensed",sans-serif';for(const z of ZONES){ctx.fillStyle='rgba(255,140,128,.85)';ctx.fillText(z.short,X(z)+Math.max(5,z.r*k)+3,Y(z)+4)}
@@ -2546,8 +2591,10 @@ cv.addEventListener('pointermove',e=>{
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(drag.moved){const k=scale();S.view.x=drag.vx-dx/k;S.view.y=drag.vy+dy/k}}
   else cv.classList.toggle('hand',!!hitAt(e))});
 cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;drag=null});
-cv.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&!drag.moved&&!ptrs.size){const h=hitAt(e);select(h?h.o:null)}if(!ptrs.size)drag=null});
+cv.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&!drag.moved&&!ptrs.size){const h=hitAt(e);if(h)select(h.o);else{const z=zoneAt(e);if(z)selectZone(z);else{S.zsel=null;select(null)}}}if(!ptrs.size)drag=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,before=toWorld(px,py);zoom(e.deltaY>0?1/1.18:1.18);const after=toWorld(px,py);S.view.x+=before.x-after.x;S.view.y+=before.y-after.y},{passive:false});
+function zoneAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,k=scale(),V=S.view,tz=S.inc&&!S.inc.done&&S.inc.zone&&S.inc.zone.mil?S.inc.zone:null;let best=null,bd=1e9;
+  for(const z of [...ZONES,...(tz?[tz]:[])]){const zx=W/2+(z.x-V.x)*k,zy=H/2-(z.y-V.y)*k,d=Math.hypot(zx-x,zy-y),lim=Math.max(z.r*k,6)+12;if(d<lim&&d<bd){bd=d;best=z}}return best}
 function hitAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=22;for(const h of hits){const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;best=h}}return best}
 function zoom(f){S.view.z=clamp(S.view.z*f,.6,6)}
 $('#zin').onclick=()=>zoom(1.3);$('#zout').onclick=()=>zoom(1/1.3);$('#zres').onclick=()=>{S.view={x:0,y:1,z:1}};
@@ -2575,7 +2622,7 @@ function frame(ts){
   const dtr=Math.min(.1,(ts-lastTs)/1000||0);lastTs=ts;
   if(S.run&&!S.modal&&S.speed){let dt=dtr*S.speed;while(dt>0){const s=Math.min(.25,dt);update(s);dt-=s}}
   draw(ts);drawCam(ts);
-  if(ts-panelT>350){panelT=ts;tutTick();$('#clock').textContent=innerWidth<=600?fmtT(S.t).slice(0,5):fmtT(S.t);updInc();updRadio();
+  if(ts-panelT>350){panelT=ts;tutTick();$('#clock').textContent=innerWidth<=600?fmtT(S.t).slice(0,5):fmtT(S.t);if(S.zsel&&!S.sel&&S.evac&&S.evac[evKey(S.zsel)])renderZone();updInc();updRadio();
     if(S.sel&&S.sel.gone){select(null)}else if(S.sel){renderTrack();renderAcComms()}
     const I=I_();if(I&&I.engaged)$('#mission').textContent=`Mission: ${I.ac.hidden?'unknown':I.ac.cs}`}
 }
@@ -2969,7 +3016,7 @@ function startCap(f){
 function newShift(cfg){
   S.tut=null;tutClear();
   Object.assign(G,cfg||{lvl:SET.lvl,kinds:SET.kinds.slice(),wx:SET.wx,start:SET.start,story:null});
-  S.ac=[];S.fighters=[];S.missiles=[];S.fx=[];S.events=[];S.inc=null;S.incN=0;S.shiftSaved=false;S.lastKinds=[];S.score=0;S.results=[];S.sel=null;S.t=Math.round(G.start*3600);S.level=G.lvl;
+  S.ac=[];S.fighters=[];S.missiles=[];S.fx=[];S.events=[];S.evac={};S.zsel=null;S.evArm=null;S.inc=null;S.incN=0;S.shiftSaved=false;S.lastKinds=[];S.score=0;S.results=[];S.sel=null;S.t=Math.round(G.start*3600);S.level=G.lvl;
   setupPairs();endCall('silent');S.cam=null;$('#cam').hidden=true;
   S.trust=G.story?G.story.trust:70;S.trustLog=[];S.relieved=false;S.bern1=S.bern2=S.nightNews=false;S.card=null;$('#opsCard').hidden=true;$('#newsT').hidden=true;S.nextCard=S.t+rnd(150,260);setupWeather();trustUI();
   const n=Math.min(34,trafficCap()-4);for(let i=0;i<n;i++)spawn(true);
