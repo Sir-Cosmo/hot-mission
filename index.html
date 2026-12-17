@@ -133,6 +133,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px}
     <p id="callTxt" hidden></p>
     <div class="callBtns" id="callBtns"></div>
   </div>
+  <div id="rwin" hidden role="dialog" aria-label="Radio window">
+    <div class="rwHead" id="rwHead"><span class="rlamp"></span><b id="rwTitle">Radio</b><small id="rwSub">Guard 121.500</small><button id="rwX" aria-label="Close the radio window">×</button></div>
+    <div class="rwBody">
+      <div class="acc" id="accWrap" hidden><h3>Radio history <small id="accN"></small></h3><div id="acComms"></div></div>
+      <div id="radio"></div>
+    </div>
+  </div>
   <div class="legend">
     <span><i style="background:var(--ph)"></i>Civil</span>
     <span><i style="background:var(--hot)"></i>Not following ATC</span>
@@ -203,7 +210,7 @@ aside>.card{flex:none}
 .qbar i{display:block;height:100%;background:var(--mil)}
 .qstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px;font-family:var(--mono);font-size:13px}
 .qstats span small{display:block;font-family:'Barlow Semi Condensed',sans-serif;color:#6f9aab;font-size:11px}
-.radio{border-top:1px solid var(--line);padding:8px 12px 10px}
+.radio{padding:8px 12px 10px}
 .radio h3,.acc h3{margin:0 0 6px;font-size:14px;font-family:var(--mono);font-weight:400;color:var(--ph);display:flex;justify-content:space-between}
 .radio h3 small,.acc h3 small{font-family:'Barlow Semi Condensed',sans-serif;color:var(--dim);font-size:13px}
 .msgs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -211,7 +218,7 @@ aside>.card{flex:none}
 .msgs button:hover:not(:disabled){border-color:var(--ph)}
 .msgs button:disabled{opacity:.45}
 .acc{border-top:1px solid var(--line);padding:8px 12px 12px}
-#acComms{max-height:300px;overflow:auto;display:grid;gap:3px;font-size:14px;align-content:start}
+#acComms{max-height:none;overflow:visible;display:grid;gap:3px;font-size:14px;align-content:start}
 #acComms p,#comms p{margin:0;line-height:1.35}
 time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .who{font-weight:600;margin-right:4px}
@@ -223,15 +230,16 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .ltabs button.on{color:var(--ink);border-color:var(--ph)}
 </style>
 <aside>
+  <div id="aTop">
   <section class="card" id="opsCard" hidden aria-live="polite"><h2><span id="ocTitle"></span><small id="ocSub"></small></h2><div class="oc"><p id="ocTxt"></p><div class="ocBtns" id="ocBtns"></div></div></section>
   <section class="card" id="selCard" aria-live="polite">
     <h2><span id="selTitle">Selected track</span><small id="selSub">click a blip</small></h2>
     <div id="selBody"><p class="quiet">Click any aircraft to see its route and radio history, and to call it on Guard 121.5. Keep an eye out for tracks that stop following air traffic control.</p></div>
+    <div id="rbar"></div>
     <div id="incBody"></div>
-    <div id="radio"></div>
-    <div class="acc" id="accWrap" hidden><h3>Radio history <small id="accN"></small></h3><div id="acComms"></div></div>
   </section>
-  <section class="card">
+  </div>
+  <section class="card" id="logCard">
     <h2>Radio and operations log <span class="ltabs"><button id="lOps" class="on">Operations</button><button id="lAll">All radio</button></span></h2>
     <div id="comms" class="only" aria-live="polite"></div>
   </section>
@@ -318,6 +326,27 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .freeOnly[hidden],#freeOpts[hidden],#storyOpts[hidden]{display:none!important}
 #newStory.arm{border-color:var(--hot);color:var(--hot)}
 @media(max-width:900px){#setMode{grid-template-columns:1fr}}
+/* radio window */
+#rwin{position:absolute;left:12px;bottom:46px;width:min(440px,calc(100% - 24px));max-height:min(64%,560px);display:flex;flex-direction:column;background:#07140e;border:1px solid rgba(92,242,155,.55);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);z-index:6;overflow:hidden}
+#rwin[hidden]{display:none}
+.rwHead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line);background:#0a1d14;cursor:grab;touch-action:none;user-select:none}
+.rwHead b{font-family:var(--mono);font-weight:400;font-size:17px;color:var(--ph);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rwHead small{color:var(--dim);font-size:13px;white-space:nowrap}
+#rwX{margin-left:auto;background:none;border:1px solid var(--line);border-radius:9px;min-width:40px;min-height:40px;font-size:20px;line-height:1}
+.rlamp{flex:none;width:9px;height:9px;border-radius:50%;background:#18392a}#rwin.rx .rlamp{background:var(--ph);box-shadow:0 0 9px var(--ph)}
+.rwBody{overflow:auto;min-height:0}#rwin #radio{position:sticky;bottom:0;background:#0a1d14;border-top:1px solid var(--line)}
+#rbar{padding:0 12px 10px}#rbar:empty{display:none}
+#bRadio{width:100%;display:flex;align-items:center;gap:10px;background:#0a1d14;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;text-align:left;font-weight:600}
+#bRadio:hover{border-color:var(--ph)}#bRadio .rlamp{background:var(--ph);opacity:.5}#bRadio.new .rlamp{opacity:1;box-shadow:0 0 9px var(--ph)}#bRadio small{margin-left:auto;color:var(--dim);font-weight:400;font-size:13px}
+.lastrx{display:block;margin-top:3px;color:#dff7e8;font-style:italic}
+@media(min-width:901px){aside{overflow:hidden}#aTop{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}#aTop>.card{flex:none}#logCard{flex:none}#comms{height:clamp(140px,24vh,240px)}}
+@media(max-width:900px){#aTop{display:contents}#rwin{position:fixed;left:0;right:0;top:var(--band,50vh);bottom:0;width:auto;max-height:none;border-radius:14px 14px 0 0;border-bottom:0;z-index:7}.rwHead{cursor:default}}
+/* parliament cards: outlook and button each get their own line */
+select{color-scheme:dark}
+.item select{background:#0b1c14;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:0 10px;font:inherit;font-size:15px}
+.item .ask{margin-top:auto;display:grid;gap:7px}
+.item .outlook{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.item .ask .act{width:100%;text-align:center}
+.item .why{margin-top:auto;font-size:13px;color:var(--dim);font-style:italic}
 #coach{position:fixed;left:14px;bottom:14px;width:340px;z-index:12;background:#122a1e;border:2px solid #ffd56b;border-radius:14px;padding:10px 14px 12px;box-shadow:0 12px 40px rgba(0,0,0,.65);color:var(--ink)}
 #coach h3{margin:2px 0 4px;color:#ffd56b;font-size:19px;line-height:1.2}#coach p{margin:0;font-size:15px;line-height:1.42}
 #coach .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
@@ -444,7 +473,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
       </ul>
       <p>The shift runs until you end it, and the light fades into night as it goes on. Read the radio history: the clues to what's really going on are often in there.</p>
     </details>
-    <p class="note">Keys: G guard call · S scramble · W wing-rock signals · F flares · A brief the decision-maker, then ask for permission · B brief and hand over · D stand down · H hint · C centre · M mission · 1–4 speed · Space pause. On a phone, pinch to zoom.</p>
+    <p class="note">Keys: G guard call · R radio window · S scramble · W wing-rock signals · F flares · A brief the decision-maker, then ask for permission · B brief and hand over · D stand down · H hint · C centre · M mission · 1–4 speed · Space pause. On a phone, pinch to zoom.</p>
     <p class="note">Turn your volume up. Real airlines with their radio callsigns and registration series, real beacons, airports and Swiss Radar frequencies. Every incident and every enemy is fictional; procedures and timings are simplified.</p>
     <p class="note" id="tutHint" hidden>New here? The tutorial walks you through three cases in about five minutes.</p>
     <button class="big" id="startBtn">Start shift</button><button class="big sec" id="newStory" hidden>New story</button><button class="big sec" id="tutBtn">Tutorial</button>
@@ -1203,8 +1232,8 @@ function callGuard(a,m){
   renderRadio();
 }
 function guard(m='contact'){
-  const I=I_();if(!I||I.pending||settledCode(I))return;
-  I.guard=1;I.guardTries++;I.pending=1;const a=I.ac;engage();
+  const I=I_();if(!I||I.pending||settledCode(I))return;if(innerWidth>900&&S.sel===I.ac&&!S.rwin)openRadio();
+  I.guard=1;I.guardTries++;I.firstGuard=I.firstGuard||S.t;I.pending=1;const a=I.ac;engage();
   xmit(a,'Air Force on 121.5',guardText(a,m),'aoc',{ops:true});act(`Called the aircraft on Guard 121.5 (${GUARD_MSG[m].toLowerCase()}).`);
   later(14,()=>{I.pending=0;if(I.done)return;const k=I.kind;
     const hear=t=>(I.heard||(I.heard=[])).push(t);
@@ -1972,6 +2001,10 @@ function showReport(relieved){
   $('#keep').onclick=()=>{$('#deb').hidden=true;S.modal=false;if(S.inc&&S.inc.done){S.inc=null;S.nextInc=S.t+incGap()}};
 }
 $('#endShift').onclick=()=>{closeMenu();showReport()};
+$('#rwX').onclick=closeRadio;
+{const h=$('#rwHead'),w=$('#rwin');let d=null;h.addEventListener('pointerdown',e=>{if(innerWidth<=900||e.target.closest('button'))return;const r=w.getBoundingClientRect(),P=$('#scope').getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,P};h.setPointerCapture(e.pointerId);h.style.cursor='grabbing'});
+ h.addEventListener('pointermove',e=>{if(!d)return;const P=d.P,x=clamp(e.clientX-d.dx-P.left,0,P.width-w.offsetWidth),y=clamp(e.clientY-d.dy-P.top,0,P.height-60);w.style.left=x+'px';w.style.top=y+'px';w.style.bottom='auto'});
+ h.addEventListener('pointerup',()=>{d=null;h.style.cursor=''});addEventListener('resize',()=>{if(S.rwin)placeRadio()})}
 function closeMenu(){$('#hmenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false')}
 $('#moreBtn').onclick=e=>{e.stopPropagation();const o=!$('#hmenu').classList.contains('open');$('#hmenu').classList.toggle('open',o);$('#moreBtn').setAttribute('aria-expanded',String(o));sfx.click()};
 document.addEventListener('click',e=>{if(!e.target.closest('#hmenu,#moreBtn'))closeMenu()});
@@ -2215,10 +2248,18 @@ function drawCam(ts){
 const bandTop=()=>($('header').offsetHeight||0)+(innerWidth<=900?($('#scope').offsetHeight||0):0);
 // on a phone the map is pinned: bring the card up under it when a track is picked
 function phoneReveal(el){if(innerWidth>900||!el)return;const r=el.getBoundingClientRect(),top=bandTop();if(r.top<top-2||r.top>innerHeight-140)window.scrollBy({top:r.top-top-6,behavior:'smooth'})}
+// the radio window: guard calls and the whole radio history of the selected aircraft
+const hasRadio=a=>a&&!a.gone&&!a.isF&&!a.prim&&a.kind!=='bal';
+function placeRadio(){const w=$('#rwin');if(innerWidth<=900){document.documentElement.style.setProperty('--band',bandTop()+'px');w.style.left=w.style.top=w.style.bottom='';}}
+function openRadio(){const a=S.sel;if(!hasRadio(a))return;S.rwin=true;$('#rwin').hidden=false;placeRadio();renderRwin();renderRadio();renderAcComms(true);$('#bRadio')&&$('#bRadio').classList.remove('new')}
+function closeRadio(){S.rwin=false;$('#rwin').hidden=true}
+function renderRwin(){const a=S.sel;if(!S.rwin)return;if(!hasRadio(a)){closeRadio();return}$('#rwTitle').textContent=a.hidden?'Unknown track':a.cs;$('#rwSub').textContent=a.tel&&a.tel!==a.cs?`“${a.tel}” · guard 121.500`:'Guard 121.500'}
+function renderRbar(){const a=S.sel,el=$('#rbar');if(!hasRadio(a)){el.innerHTML='';return}const n=(a.comms||[]).length;
+  el.innerHTML=`<button id="bRadio" title="Key: R"><span class="rlamp"></span>Radio — guard calls and history<small>${n} call${n===1?'':'s'}</small></button>`;$('#bRadio').onclick=()=>S.rwin?closeRadio():openRadio()}
 function select(o){
   S.sel=o;if(o)sfx.click();
   const I=I_();if(I&&o===I.ac&&!I.noticed){I.noticed=true;I.noticedAt=S.t;act('You opened the track.')}
-  renderTrack();renderRadio();renderAcComms(true);buildInc();
+  renderTrack();renderRbar();renderRadio();renderAcComms(true);if(S.rwin){hasRadio(o)?renderRwin():closeRadio()}buildInc();
   if(o&&!S.tut)requestAnimationFrame(()=>phoneReveal($('#selCard')));
 }
 function centerOn(o){S.view.x=o.x;S.view.y=o.y}
@@ -2252,7 +2293,7 @@ function buildInc(){
    <li>${dot('bad')}<div class="act" style="background:none;border-style:dashed;font-weight:500">${esc(alertLine(I))}</div></li>
    ${sc?`<li>${dot('ok')}<div class="solved"><b>Solved.</b> ${esc(settledWhy(I))} You can close the case now — or it closes by itself.</div></li>   <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>`:prog?`<li>${dot('run')}<div class="going">${esc(prog)}</div></li>`:''}
    <li class="stg"><span>Find out</span></li>
-   <li>${dot(I.guard?'ok':'')}<button class="act" id="bGuard" title="Key: G" ${I.pending||I.guardTries>=3||sc?'disabled':''}>Try contact on Guard 121.5${I.guardTries?' (again)':''}</button><div class="st">${I.guard?`Called ${I.guardTries}× — other calls are under Guard below`:''}</div></li>
+   <li>${dot(I.guard?'ok':'')}<button class="act" id="bGuard" title="Key: G" ${I.pending||I.guardTries>=3||sc?'disabled':''}>Try contact on Guard 121.5${I.guardTries?' (again)':''}</button><div class="st">${I.guard?`Called ${I.guardTries}× — more calls in the radio window`:''}${I.guard?(()=>{const L=(a.comms||[]).filter(e=>e.t>=(I.firstGuard||0)&&!/Air Force|Operations|Swiss Radar/.test(e.who)).slice(-1)[0];return L?`<span class="lastrx">${esc(L.who==='—'?L.txt:`${L.who}: ${L.txt}`)}</span>`:''})():''}</div></li>
    ${canTalk?`<li>${dot(I.talkBusy?'run':I.talked?'ok':'')}<div class="talkg">${talkOpts(I).map(([k,l])=>`<button class="act" data-talk="${k}" ${I.talkBusy||I.pending||sc?'disabled':''}>${esc(l)}</button>`).join('')}</div><div class="st">${I.talkBusy?'Waiting for an answer…':'Talk to them on 121.5'}</div></li>`:''}
    ${invs.length?`<li>${dot(I.invBusy?'run':I.inv&&Object.keys(I.inv).length?'ok':'')}<div class="invg">${invs.map(id=>`<button class="act" data-inv="${id}" ${I.invBusy||(I.inv&&I.inv[id])||sc?'disabled':''}>${esc(INV[id][0])}</button>`).join('')}</div>
      <div class="invres">${I.invBusy?`<p>${esc(INV[I.invBusy][0])}…</p>`:''}${I.inv?Object.values(I.inv).map(v=>`<p><b>${esc(v.who)}:</b> ${esc(v.txt)}</p>`).join(''):''}</div></li>`:''}
@@ -2318,7 +2359,9 @@ function renderAcComms(force){
   const a=S.sel,el=$('#acComms');if(!a||a.isF||a.gone){accN=-1;return}
   const list=a.comms||[];if(!force&&list.length===accN)return;accN=list.length;
   el.innerHTML=list.length?list.map(e=>`<p class="c-${e.cls}"><time>${esc(fmtT(e.t))}</time><span class="who">${esc(e.who)}:</span> ${esc(e.txt)}</p>`).join(''):'<p class="c-sys">Not in radio contact yet.</p>';
-  $('#accN').textContent=`${list.length} call${list.length===1?'':'s'}`;el.scrollTop=el.scrollHeight;
+  $('#accN').textContent=`${list.length} call${list.length===1?'':'s'}`;el.scrollTop=el.scrollHeight;const body=el.closest('.rwBody');if(body)body.scrollTop=body.scrollHeight;
+  const b=$('#bRadio');if(b){b.querySelector('small').textContent=`${list.length} call${list.length===1?'':'s'}`;if(!S.rwin&&!force)b.classList.add('new')}
+  if(S.rwin&&!force){const w=$('#rwin');w.classList.add('rx');clearTimeout(w._rx);w._rx=setTimeout(()=>w.classList.remove('rx'),1500)}
 }
 $('#lOps').onclick=()=>{S.logAll=false;$('#comms').classList.add('only');$('#lOps').classList.add('on');$('#lAll').classList.remove('on');$('#comms').scrollTop=1e9};
 $('#lAll').onclick=()=>{S.logAll=true;$('#comms').classList.remove('only');$('#lAll').classList.add('on');$('#lOps').classList.remove('on');$('#comms').scrollTop=1e9};
@@ -2465,6 +2508,7 @@ document.addEventListener('keydown',e=>{
   if(k===' '){e.preventDefault();setSpeed(S.speed?0:2)}else if(k==='+'||k==='=')zoom(1.3);else if(k==='-')zoom(1/1.3);
   else if(['1','2','3','4'].includes(k))setSpeed([1,2,4,8][+k-1]);
   else if(k==='c'&&S.sel)centerOn(S.sel);
+  else if(k==='r'&&S.sel){S.rwin?closeRadio():openRadio()}
   else if(k==='g'&&S.sel&&!S.sel.isF&&!(I&&S.sel===I.ac&&settledCode(I)))callGuard(S.sel,'contact');
   else if(k==='m'&&I&&I.engaged){select(I.ac);centerOn(I.ac)}
   else if(known&&settledCode(I)&&k!=='d'){}else if(known&&k==='s')openScramble();else if(known&&k==='w')signals();else if(known&&k==='f')flares();else if(known&&k==='a'){if(I.brief==='done')requestAuth();else briefAuth()}else if(known&&k==='h')askHint();else if(known&&k==='b')openHandover();else if(known&&k==='d')standDown();
@@ -2497,8 +2541,8 @@ const TUT=[
  {id:'c1call',ch:1,c:1,speed:1,title:'The phone rings',text:()=>'Swiss Radar watches the civil traffic. When a flight stops answering, they call you. Wait for the phone, then answer it.',
   enter:()=>{select(null);tutInc('wrongfreq',I=>{I.callAt=S.t+4;I.selfFix=1e9})},hi:'#cAns',done:()=>{const I=tI();return I.noticed||!!S.call&&!$('#callTxt').hidden}},
  {id:'c1show',ch:1,c:1,speed:1,title:'Find the track',text:()=>'Swiss Radar describes the problem. Tap “Show track” to jump to it — or tap the red track in the yellow circle.',enter:()=>{S.tut.ring=tI().ac},hi:'#cShow',done:()=>S.sel===tI().ac},
- {id:'c1clue',ch:1,c:1,speed:0,title:'Read the clues',text:()=>`${tI().ac.cs} has gone quiet. Look at its radio history: Swiss Radar gave it a new frequency — and the crew read back a slightly different number.`,enter:()=>{S.tut.ring=null},hi:'#acComms',next:'I see it'},
- {id:'c1guard',ch:1,c:1,speed:1,title:'Radio first',text:()=>'The first step is always the radio. 121.5 MHz — “guard” — is the emergency frequency every aircraft listens to. Try contact on Guard 121.5.',hi:'#bGuard',done:()=>tI().guard>0},
+ {id:'c1clue',ch:1,c:1,speed:0,title:'Read the clues',text:()=>`${tI().ac.cs} has gone quiet. The radio window shows its history: Swiss Radar gave it a new frequency — and the crew read back a slightly different number.`,enter:()=>{S.tut.ring=null;openRadio()},hi:'#acComms',next:'I see it'},
+ {id:'c1guard',ch:1,c:1,speed:1,enter:()=>{if(innerWidth<=900)closeRadio()},title:'Radio first',text:()=>'The first step is always the radio. 121.5 MHz — “guard” — is the emergency frequency every aircraft listens to. Try contact on Guard 121.5.',hi:'#bGuard',done:()=>tI().guard>0},
  {id:'c1wait',ch:1,c:1,speed:2,title:'Calling…',text:()=>'Replies take a few seconds. The game runs a little faster while you wait.'},
  {id:'close1',ch:1,c:1,settled:1,speed:1,title:'Solved',text:()=>'They had dialled the wrong frequency and are back with Swiss Radar. Close the case — closing a solved case never costs anything.',hi:'#bSd',done:()=>tI().done},
  {id:'deb1',ch:1,c:1,deb:1,title:'The debrief',text:()=>'After every case you see what was really going on, plus every point and every trust change with its reason. Tap “Back to the scope” when you are ready.',hi:'#debGo',done:tutDebClosed},
@@ -2566,7 +2610,7 @@ function tutTick(){
   const t=st.text();if(t!==T.txt){T.txt=t;$('#coachTxt').textContent=t}
   tutHi(st);
 }
-function tutClear(){document.body.classList.remove('tut');$('#coach').hidden=true;document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'))}
+function tutClear(){closeRadio();document.body.classList.remove('tut');$('#coach').hidden=true;document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'))}
 function tutStart(){
   $('#intro').hidden=true;unlock();sfx.chime();newShift({lvl:'real',kinds:['wrongfreq','fa'],wx:'clear',start:14,story:null});
   S.nextInc=1e9;S.nextCard=1e9;S.nextAmb=1e9;S.tut={i:0,I:null,ring:null,scrolled:-1};document.body.classList.add('tut');
@@ -2742,7 +2786,7 @@ function storyParl(vote){
   const card=it=>{const bl=stBlocked(it),tg=stTargets(it),o=ODDS(stOdds(it));
     return `<div class="item${bl?' off':''}"><h4>${esc(it.name)}</h4><p>${esc(it.desc)}</p><div class="row"><span>CHF ${it.cost} million · ${it.days} day${it.days>1?'s':''} to deliver</span></div>
     ${tg?(tg.length?`<select data-tg="${it.id}" ${bl?'disabled':''}>${tg.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select>`:'<p>No room for more pairs, and nothing older to replace.</p>'):''}
-    <div class="row">${bl?`<span class="why">${esc(bl)}</span>`:`<span class="odds ${o[1]}">${o[0]}</span><button class="act" data-ask="${it.id}" ${tg&&!tg.length?'disabled':''}>Ask parliament</button>`}</div></div>`};
+    ${bl?`<p class="why">${esc(bl)}</p>`:`<div class="ask"><div class="outlook"><span>Vote outlook</span><span class="odds ${o[1]}">${o[0]}</span></div><button class="act" data-ask="${it.id}" ${tg&&!tg.length?'disabled':''}>Ask parliament</button></div>`}</div>`};
   stShow(`<p class="note">Story · Day ${ST.day} · Federal Assembly</p><h2>Parliament</h2>
   <p>Ask for one credit per day. The members vote on it: the more they trust you, and the tenser the world, the likelier a yes. Asking for a lot in a short time makes them tired of spending.</p>
   <p class="note">Trust <b>${ST.trust}</b> / 100 · World mood <b>${esc(MOOD(t))}</b>${ST.fatigue>=1?` · ${ST.fatigue>=2.5?'Members are tired of spending':'Members are watching the spending'}`:''}</p>
