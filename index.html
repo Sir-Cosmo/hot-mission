@@ -270,6 +270,21 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .hogo:disabled{opacity:.4}
 .act.ho{background:rgba(92,242,155,.1);border-color:rgba(92,242,155,.45);color:#dfffea}
 .vok{color:#7ff2a8}
+.box.wide{max-width:920px}
+.gauge{height:10px;border-radius:6px;background:linear-gradient(90deg,#2a7a4f,#c9a227 50%,#d9493c);position:relative;margin:6px 0 6px}.gauge i{position:absolute;top:-5px;width:4px;height:20px;background:#fff;border-radius:2px;box-shadow:0 0 6px #000}
+.flt{list-style:none;padding:0;margin:4px 0 10px;font-size:14px}.flt li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.08)}.flt li span:last-child{color:var(--dim);text-align:right}
+.news{margin:4px 0 10px;padding-left:18px;font-size:14.5px;line-height:1.45}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:6px 0 14px}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#07150e;display:flex;flex-direction:column;gap:7px}.item.off{opacity:.62}
+.item h4{margin:0;font-size:16px}.item p{margin:0;font-size:13px;color:var(--dim);line-height:1.35}.item .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.item .why{color:var(--dim);font-style:italic}
+.item select{width:100%;min-height:38px}.item .act{min-height:40px;padding:6px 12px}
+.odds{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid;white-space:nowrap}.odds.g{color:#7ff2a8;border-color:#2f8a57}.odds.m{color:#ffd56b;border-color:#8a7330}.odds.b{color:#ff9d9d;border-color:#8a3a3a}
+.vote{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 12px;background:#07150e}.vote .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:7px 0;background:#0d2018}.vote .y{background:#3fbf7f;transition:width .05s}.vote .n{background:#c2453a;transition:width .05s}
+#setMode{grid-template-columns:1fr 1fr;margin-bottom:6px}#storyOpts p{margin:6px 0;font-size:14.5px;line-height:1.45}
+.freeOnly[hidden],#freeOpts[hidden],#storyOpts[hidden]{display:none!important}
+#newStory.arm{border-color:var(--hot);color:var(--hot)}
+@media(max-width:900px){#setMode{grid-template-columns:1fr}}
 #coach{position:fixed;left:14px;bottom:14px;width:340px;z-index:12;background:#122a1e;border:2px solid #ffd56b;border-radius:14px;padding:10px 14px 12px;box-shadow:0 12px 40px rgba(0,0,0,.65);color:var(--ink)}
 #coach h3{margin:2px 0 4px;color:#ffd56b;font-size:19px;line-height:1.2}#coach p{margin:0;font-size:15px;line-height:1.42}
 #coach .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
@@ -339,7 +354,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
       <div class="tgtline" id="scrTgt"></div>
       <div class="pairs" id="scrPairs"></div>
       <label class="optrow"><input type="checkbox" id="supSonic" checked><span><b>Supersonic authorized</b><small>Dash at Mach 1+. Faster intercept, but sonic booms over the ground.</small></span></label>
-      <div class="load">Each jet: F/A-18C Hornet · AIM-120 and AIM-9X missiles · 20 mm gun · flares</div>
+      <div class="load" id="scrLoad">Each jet: F/A-18C Hornet · AIM-120 and AIM-9X missiles · 20 mm gun · flares</div>
       <div class="holdrow"><button class="hold" id="holdBtn"><i id="holdFill"></i><span>HOLD TO SCRAMBLE</span></button><button class="ghost" id="scrCancel">Cancel</button></div>
     </div>
   </div>
@@ -364,15 +379,20 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
     <h2>Hot <span style="color:var(--hot)">Mission</span></h2>
     <p>You are the duty officer in the Swiss Air Force operations centre. Airliners fly beacon-to-beacon routes across Switzerland under Swiss Radar; light aircraft potter about below. Watch for the track that stops behaving.</p>
     <div class="setup">
+      <h3>Mode</h3>
+      <div class="lvls" id="setMode" role="radiogroup" aria-label="Mode"><label class="lvl"><input type="radio" name="mode" value="free"><b>Free play</b><small>Pick the threat level and what can happen. Every shift starts fresh, with a full air force.</small></label><label class="lvl"><input type="radio" name="mode" value="story"><b>Story mode</b><small>Fifteen days. Start with one old Mirage pair and win parliament over for better jets and air defence. Saved automatically.</small></label></div>
+      <div id="storyOpts" hidden></div>
+      <div id="freeOpts">
       <h3>Threat level</h3>
       <div class="lvls" id="setLvl" role="radiogroup" aria-label="Threat level"></div>
       <h3>What can happen</h3>
       <div class="kchips" id="setKinds"></div>
       <p class="note" id="setWarn" hidden>Pick at least one kind of incident.</p>
+      </div>
       <div class="setrow">
         <label>Radio voices<select id="setVox"><option value="all">Mission calls and all radio traffic</option><option value="ops">Mission calls only</option><option value="off">Off</option></select></label>
-        <label>Weather<select id="setWx"><option value="clear">Clear skies</option><option value="showers">Showers</option><option value="storms">Storm cells</option></select></label>
-        <label>Shift starts<select id="setStart"><option value="14">Afternoon · 14:00</option><option value="18">Evening · 18:00</option><option value="1">Night · 01:00</option></select></label>
+        <label class="freeOnly">Weather<select id="setWx"><option value="clear">Clear skies</option><option value="showers">Showers</option><option value="storms">Storm cells</option></select></label>
+        <label class="freeOnly">Shift starts<select id="setStart"><option value="14">Afternoon · 14:00</option><option value="18">Evening · 18:00</option><option value="1">Night · 01:00</option></select></label>
       </div>
     </div>
     <details id="howto">
@@ -385,6 +405,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
         <li>Sure it is <b>not a threat</b> — only a radio failure, say? <b>Brief and hand it over</b> to Swiss Radar, the next controller across the border or the neighbouring country's air defence. Hand over the wrong aircraft and it comes back to you.</li>
         <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
+        <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence — and they vote on it. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
         <li>In quiet moments, take on <b>live missions</b> and <b>requests</b> from Swiss Radar, Rega and the police — but your jets may be away when the real emergency starts.</li>
         <li>On <b>Brink of war</b>, foreign military aircraft cross the border with their transponders off. Not every intruder wants a fight: meet them, show them the way out, and only shoot when there is a real threat.</li>
       </ul>
@@ -393,7 +414,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
     <p class="note">Keys: G guard call · S scramble · W wing-rock signals · F flares · A brief the decision-maker, then ask for permission · B brief and hand over · D stand down · H hint · C centre · M mission · 1–4 speed · Space pause. On a phone, pinch to zoom.</p>
     <p class="note">Turn your volume up. Real airlines with their radio callsigns and registration series, real beacons, airports and Swiss Radar frequencies. Every incident and every enemy is fictional; procedures and timings are simplified.</p>
     <p class="note" id="tutHint" hidden>New here? The tutorial walks you through three cases in about five minutes.</p>
-    <button class="big" id="startBtn">Start shift</button><button class="big sec" id="tutBtn">Tutorial</button>
+    <button class="big" id="startBtn">Start shift</button><button class="big sec" id="newStory" hidden>New story</button><button class="big sec" id="tutBtn">Tutorial</button>
   </div>
 </div>
 <div id="coach" hidden role="dialog" aria-live="polite" aria-label="Tutorial"><div class="ch"><span id="coachStep"></span><button id="coachSkip">Skip tutorial</button></div><h3 id="coachTitle"></h3><p id="coachTxt"></p><div id="coachBtns"></div></div>
@@ -456,7 +477,7 @@ const ZONES=[
   {id:'beznau',area:'the restricted area around Beznau nuclear power plant',name:'Beznau nuclear power plant',short:'Beznau',lat:47.5520,lon:8.2283,r:2}
 ].map(mk);
 const CTR=mk({id:'ctr',area:'the Zurich airport control zone',name:'Zurich airport control zone',short:'Zurich CTR',lat:47.4582,lon:8.5555,r:6});
-const GBAD=[{name:'Ground air defence Bern',lat:46.99,lon:7.36,r:16},{name:'Ground air defence Zurich',lat:47.43,lon:8.42,r:16},{name:'Ground air defence Geneva',lat:46.30,lon:6.22,r:16}].map(mk);
+const GBAD_DEF=[{name:'Ground air defence Bern',lat:46.99,lon:7.36,r:16},{name:'Ground air defence Zurich',lat:47.43,lon:8.42,r:16},{name:'Ground air defence Geneva',lat:46.30,lon:6.22,r:16}].map(mk),GBAD=GBAD_DEF.slice();
 // military sites a foreign aircraft might go for
 const MILT=[{id:'payerne',name:'Payerne air base',short:'Payerne',area:'the Payerne air base',lat:46.8432,lon:6.9151,r:2,mil:true},{id:'meiringen',name:'Meiringen air base',short:'Meiringen',area:'the Meiringen air base',lat:46.7433,lon:8.1100,r:2,mil:true},
   {id:'emmen',name:'Emmen air base',short:'Emmen',area:'the Emmen air base',lat:47.0924,lon:8.3052,r:2,mil:true},{id:'thun',name:'Thun army base',short:'Thun',area:'the Thun army base',lat:46.7550,lon:7.6050,r:2,mil:true},
@@ -592,8 +613,11 @@ const SK='hotmission.setup';
 const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
   const lvl=LEVELS[o.lvl]?o.lvl:'tense',kinds=Array.isArray(o.kinds)?o.kinds.filter(k=>KIND_INFO.some(x=>x[0]===k)):DEF_KINDS[lvl];
   if(o.ver!==2&&kinds.length)kinds.push('fa','live','req');
-  return {ver:2,lvl,kinds:kinds.length?[...new Set(kinds)]:DEF_KINDS[lvl],vox:['all','ops','off'].includes(o.vox)?o.vox:'all',start:[14,18,1].includes(o.start)?o.start:14,wx:['clear','showers','storms'].includes(o.wx)?o.wx:'showers'}})();
+  return {ver:2,mode:['free','story'].includes(o.mode)?o.mode:'free',lvl,kinds:kinds.length?[...new Set(kinds)]:DEF_KINDS[lvl],vox:['all','ops','off'].includes(o.vox)?o.vox:'all',start:[14,18,1].includes(o.start)?o.start:14,wx:['clear','showers','storms'].includes(o.wx)?o.wx:'showers'}})();
 const saveSet=()=>{try{localStorage.setItem(SK,JSON.stringify(SET))}catch(e){}};
+if(!['free','story'].includes(SET.mode))SET.mode='free';
+// the rules of the shift being played: free play takes them from the setup screen, story mode from the campaign, the tutorial sets its own
+const G={lvl:SET.lvl,kinds:SET.kinds.slice(),wx:SET.wx,start:SET.start,story:null};
 const isEnemy=k=>typeof k==='string'&&k.startsWith('enemy');
 const hourNow=()=>Math.floor(S.t/3600)%24;
 const isNight=()=>{const h=hourNow();return h>=23||h<6};
@@ -602,13 +626,18 @@ const isNight=()=>{const h=hourNow();return h>=23||h<6};
 const S={t:14*3600,speed:2,run:false,ac:[],fighters:[],missiles:[],fx:[],events:[],sel:null,inc:null,incN:0,lastKinds:[],nextInc:0,score:0,results:[],view:{x:0,y:1,z:1},nextSpawn:0,modal:true,logAll:false,wx:[],trust:70,card:null,nextCard:0};
 const PAIRS=[];
 const PAIR_DEF={
-  VIPER21:{cs:'VIPER 21',base:BASES[0],tails:'J-5011 / J-5017'},VIPER23:{cs:'VIPER 23',base:BASES[2],tails:'J-5005 / J-5020'},COBRA31:{cs:'COBRA 31',base:BASES[1],tails:'J-5009 / J-5024'}};
+  VIPER21:{cs:'VIPER 21',base:BASES[0],tails:'J-5011 / J-5017',type:'f18'},VIPER23:{cs:'VIPER 23',base:BASES[2],tails:'J-5005 / J-5020',type:'f18'},COBRA31:{cs:'COBRA 31',base:BASES[1],tails:'J-5009 / J-5024',type:'f18'}};
+// fighter types: speed (kt), fuel use and how much they count abroad
+const FT={mirage:{name:'Mirage IIIS',short:'Mirage',dash:500,sup:700,fuel:1.35,pow:1,load:'Each jet: Mirage IIIS · AIM-9 Sidewinder missiles · two 30 mm cannon · flares'},
+  f18:{name:'F/A-18C Hornet',short:'F/A-18',dash:540,sup:760,fuel:1,pow:2.2,load:'Each jet: F/A-18C Hornet · AIM-120 and AIM-9X missiles · 20 mm gun · flares'},
+  f35:{name:'F-35A Lightning II',short:'F-35',dash:565,sup:745,fuel:.8,pow:3.5,load:'Each jet: F-35A Lightning II · AIM-120 missiles in internal bays · 25 mm gun · flares'}};
+const fType=p=>FT[(p&&p.type)||'f18'];
 function setupPairs(){
-  PAIRS.length=0;const war=SET.lvl==='war';
+  PAIRS.length=0;GBAD.length=0;if(G.story){stPairs();return}const war=G.lvl==='war';
   PAIRS.push({...PAIR_DEF.VIPER21,delay:war?75:150,state:'ready',readyAt:0,role:war?'Cockpit readiness — 5 minutes':'QRA 15 — on alert'});
   PAIRS.push({...PAIR_DEF.VIPER23,delay:war?150:330,state:'ready',readyAt:0,role:war?'Alert — 10 minutes':'Standby — slower start'});
   if(war)PAIRS.push({...PAIR_DEF.COBRA31,delay:120,state:'busy',readyAt:0,role:'Combat air patrol rotation'});
-  GBAD.length=3;if(war)for(const g of [{name:'Ground air defence Payerne',lat:46.80,lon:6.98,r:13},{name:'Ground air defence Emmen',lat:47.06,lon:8.25,r:13},{name:'Ground air defence Meiringen',lat:46.72,lon:8.15,r:12}])GBAD.push(mk(g));
+  GBAD.push(...GBAD_DEF);if(war)for(const g of [{name:'Ground air defence Payerne',lat:46.80,lon:6.98,r:13},{name:'Ground air defence Emmen',lat:47.06,lon:8.25,r:13},{name:'Ground air defence Meiringen',lat:46.72,lon:8.15,r:12}])GBAD.push(mk(g));
 }
 let uid=1;
 
@@ -752,7 +781,7 @@ function spawnRega(f){
   const a={id:uid++,kind:'ga',rega:b,cs:`RGA${String(b.n).padStart(2,'0')}`,tel:`REGA ${b.n}`,type:'EC45',airline:null,reg:regGen('HB-TI[B-V]'),sqk:'7000',trail:[],vs:0,mode:'route',comms:[],pax:ri(3,4),apt:h};
   a.cruise=b.mt?ri(55,85)*100:ri(30,45)*100;a.cspd=rnd(118,135);place(a,[b,sc,{x:h.x,y:h.y,name:h.name}],f);
   a.alt=f>0?a.cruise:b.elev;a.gs=a.cspd;a.orig=`Rega ${b.n} base, ${b.name}`;a.dest=h.name;a.fis=b.lon<7.3?'Geneva Information':'Zurich Information';return a}
-function trafficCap(){const h=hourNow(),base=h>=23||h<6?12:h>=22||h<7?24:40;return Math.round(base*(SET.lvl==='war'?.68:1))}
+function trafficCap(){const h=hourNow(),base=h>=23||h<6?12:h>=22||h<7?24:40;return Math.round(base*(G.lvl==='war'?.68:1))}
 function spawn(init){
   const r=Math.random(),h=hourNow();let a;
   if(h>=23||h<6){a=r<.86?spawnOvf(init?rnd(.1,.9):0):r<.95?spawnArr(init?rnd(.1,.75):0):spawnRega(init?rnd(.1,.8):0);S.ac.push(a);if(init)backfill(a);return a}
@@ -929,12 +958,12 @@ function stepF(f,dt){
   }
   if(f.state==='escort'&&f.border&&f.tgt&&!f.tgt.gone&&!inCH(f.tgt)){f.outT=(f.outT||0)+dt;if(f.outT>20){mil(f,`Tally two ${f.border} joining — they have the target. ${f.pair.cs} returning to base.`);f.state='rtb';f.tgt=null;f.border=null}}
   const t=f.tgt;
-  if(f.state!=='cap')f.fuel=Math.max(0,f.fuel-dt*(f.state==='dash'&&f.gs>600?.032:f.state==='dash'?.018:.009));
+  if(f.state!=='cap')f.fuel=Math.max(0,f.fuel-dt*(f.state==='dash'&&f.gs>600?.032:f.state==='dash'?.018:.009)*fType(f.pair).fuel);
   if(f.fuel<32&&!f.joker&&f.state!=='rtb'&&f.state!=='cap'){f.joker=true;mil(f,'Joker fuel.')}
   if(f.fuel<18&&!f.bingo&&f.state!=='rtb'){f.bingo=true;f.state='rtb';mil(f,'Bingo fuel. Returning to base.')}
   if(f.state==='dash'&&t&&!t.gone){
     const aim=lead(f,t),want=brg(f,aim),d=adiff(f.hdg,want);f.hdg=(f.hdg+clamp(d,-9*dt,9*dt)+360)%360;
-    const dd=dist(f,t);f.gs+=clamp((dd<6?t.gs+120:DASH(f.sup))-f.gs,-25*dt,18*dt);
+    const dd=dist(f,t);f.gs+=clamp((dd<6?t.gs+120:DASH(f.sup,f.pair))-f.gs,-25*dt,18*dt);
     f.alt+=clamp(t.alt+300-f.alt,-450*dt,450*dt);
     if(f.sup&&f.gs>600&&f.alt<36000){const pl=placeDesc(f);if((pl.pop==='city'||pl.pop==='suburb')&&!f.booms.has(pl.city)){f.booms.add(pl.city);log('bad','Police',`Sonic boom reported ${pl.txt}.`,true);trust(-5,'Sonic boom over a town',pick([`Sonic boom rattles windows ${pl.txt}`,`Loud bang ${pl.txt} — Air Force confirms a supersonic flight`]));sfx.sonic();act(`Sonic boom heard ${pl.txt}.`)}}
     const I=S.inc,mine=I&&!I.done&&I.ac===t,hostile=t.kind==='mil',cs=f.pair.cs;
@@ -982,9 +1011,10 @@ function update(dt){
   for(const a of S.ac)if(a.done&&!a.gone){if(I&&!I.done&&a===I.ac)endOfRoute(I);a.gone=true}
   S.ac=S.ac.filter(a=>!a.gone);S.fighters=S.fighters.filter(f=>!f.gone);S.missiles=S.missiles.filter(m=>!m.gone);S.fx=S.fx.filter(x=>S.t-x.t<(x.life||20));
   if(S.t>=S.nextSpawn&&S.ac.filter(a=>!a.inc).length<trafficCap()){spawn(false);S.nextSpawn=S.t+rnd(5,12)}
-  if(!I&&S.t>=S.nextInc)startIncident(nextKind());
+  if(G.story)stReadiness();
+  if(!I&&S.t>=S.nextInc&&!(G.story&&S.incN>=ST.plan.quota)){startIncident(nextKind());if(G.story)stHud()}
   if(S.wx.length)stepWx(dt);if(S.run&&!S.relieved)cardTick();
-  if(S.nextAmb&&S.t>=S.nextAmb){const war=SET.lvl==='war';S.nextAmb=S.t+(war?rnd(140,240):SET.lvl==='tense'?rnd(380,620):rnd(600,900));if((war||!I_())&&!S.call)ambientOps(war)}
+  if(S.nextAmb&&S.t>=S.nextAmb){const war=G.lvl==='war';S.nextAmb=S.t+(war?rnd(140,240):G.lvl==='tense'?rnd(380,620):rnd(600,900));if((war||!I_())&&!S.call)ambientOps(war)}
 }
 
 function ambientOps(war){
@@ -998,15 +1028,17 @@ function ambientOps(war){
 
 /* ---------- incidents ---------- */
 function nextKind(){
-  const L=LEVELS[SET.lvl],h=hourNow(),dark=h>=20||h<7;
-  const all=SET.kinds.flatMap(k=>k==='fa'?FA_KINDS:k==='live'||k==='req'?[]:[k]);
+  if(G.story){const f=ST.plan.forced[S.incN];if(f)return f}
+  const L=LEVELS[G.lvl],h=hourNow(),dark=h>=20||h<7;
+  const all=G.kinds.flatMap(k=>k==='fa'?FA_KINDS:k==='live'||k==='req'?[]:[k]);
   let pool=all.filter(k=>!(dark&&(k==='ga'||k==='faGlider'))&&!(k==='faWeather'&&!S.wx.length));if(!pool.length)pool=all.length?all:['wrongfreq'];
-  if(!S.incN&&SET.lvl!=='war'){const easy=pool.filter(k=>['wrongfreq','ga','radiofail'].includes(k));if(easy.length)return pick(easy)}
+  if(G.story){const t=ST.plan.tension;pool=pool.filter(k=>!(isEnemy(k)&&t<45)&&!(k==='enemyStrike'&&t<70)&&!(k==='hijackHostile'&&t<30))}
+  if(!S.incN&&G.lvl!=='war'){const easy=pool.filter(k=>['wrongfreq','ga','radiofail'].includes(k));if(easy.length)return pick(easy)}
   const big=k=>k.startsWith('hijack')||k==='enemyStrike';
   if(L.force&&S.lastKinds.length>=3&&!S.lastKinds.slice(-4).some(big)){const hk=pool.filter(big);if(hk.length)return pick(hk)}
-  const list=pool.map(k=>({k,w:L.w[k]||1}));let k,n=0;do{k=wpick(list).k}while(k===S.lastKinds[S.lastKinds.length-1]&&pool.length>1&&Math.random()<.6&&++n<20);return k;
+  const mult=G.story&&STORY_BEATS[ST.day]&&STORY_BEATS[ST.day].w||{},list=pool.map(k=>({k,w:(L.w[k]||1)*(mult[k]||1)}));let k,n=0;do{k=wpick(list).k}while(k===S.lastKinds[S.lastKinds.length-1]&&pool.length>1&&Math.random()<.6&&++n<20);return k;
 }
-const incGap=()=>rnd(...LEVELS[SET.lvl].gap);
+const incGap=()=>rnd(...LEVELS[G.lvl].gap)*(G.story?.85:1);
 function airlinerCand(extra){return S.ac.filter(a=>!a.inc&&a.airline&&a.ci&&!a.off&&a.kind!=='state'&&a.alt>16000&&inCH(a)&&inCH(ahead(a,35))&&(a.kind!=='arr'||remDist(a)>55)&&(!extra||extra(a)))}
 function freqTypo(f){const d=f.replace('.','').split('');const i=ri(1,d.length-2);[d[i],d[i+1]]=[d[i+1],d[i]];const s=d.join('');return s===f.replace('.','')?'135.725':s.slice(0,3)+'.'+s.slice(3)}
 function startIncident(kind){
@@ -1161,14 +1193,14 @@ function guard(m='contact'){
 }
 
 /* ---------- scramble ---------- */
-const DASH=sup=>sup?760:540;
+const DASH=(sup,p)=>{const T=fType(p);return sup?T.sup:T.dash};
 function interceptEta(from,a,delay,spd){const s=spd/3600,v=a.gs/3600,hx=Math.sin(a.hdg*D2R),hy=Math.cos(a.hdg*D2R);for(let T=Math.max(0,delay);T<delay+3600;T+=4){const px=a.x+v*T*hx,py=a.y+v*T*hy;if(Math.hypot(px-from.x,py-from.y)<=s*(T-delay)+2)return T}return delay+3600}
 let scrSel=0;
 function pairOptions(I){
   const out=[];const airs=S.fighters.filter(f=>(f.state==='rtb'||f.state==='cap'||f.after||(f.task&&f.state!=='launch'))&&!f.gone&&!f.bingo);
-  const sp=DASH($('#supSonic').checked);
-  for(const air of airs)out.push({kind:'air',f:air,pair:air.pair,eta:interceptEta(air,I.ac,0,sp),meta:air.task?`On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`:air.after?`Escorting ${air.tgt?air.tgt.cs:'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`:air.state==='cap'?`On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`:`Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`});
-  for(const p of PAIRS){if(airs.some(f=>f.pair===p))continue;const ok=p.state==='ready';out.push({kind:'base',pair:p,ok,eta:interceptEta(p.base,I.ac,p.delay,sp),meta:`${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok?p.role:p.state==='turn'?`Refuelling — ready in ${mmss(p.readyAt-S.t)}`:'Committed'}`})}
+  const sup=$('#supSonic').checked;
+  for(const air of airs)out.push({kind:'air',f:air,pair:air.pair,eta:interceptEta(air,I.ac,0,DASH(sup,air.pair)),meta:air.task?`On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`:air.after?`Escorting ${air.tgt?air.tgt.cs:'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`:air.state==='cap'?`On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`:`Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`});
+  for(const p of PAIRS){if(airs.some(f=>f.pair===p))continue;const ok=p.state==='ready';out.push({kind:'base',pair:p,ok,eta:interceptEta(p.base,I.ac,p.delay,DASH(sup,p)),meta:`${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok?p.role:p.state==='turn'?`Refuelling — ready in ${mmss(p.readyAt-S.t)}`:'Committed'}`})}
   return out;
 }
 function openScramble(){
@@ -1176,8 +1208,8 @@ function openScramble(){
   const opts=pairOptions(I);scrSel=opts.findIndex(o=>o.kind==='air'||o.ok);if(scrSel<0){log('ops','Operations','No pair available right now.',true);return}
   scrSel=opts.reduce((m,o,i)=>(o.kind==='air'||o.ok)&&o.eta<opts[m].eta?i:m,scrSel);
   $('#scrTgt').innerHTML=`<small>Target</small>${esc(a.hidden?'UNKNOWN TRACK':a.cs)} · ${esc(flTxt(a.alt))} · HDG ${h3(a.hdg)} · ${Math.round(a.gs)} KT${a.sqk==='7500'||a.sqk==='7600'?' · SQK '+a.sqk:''}`;
-  $('#scrPairs').innerHTML=opts.map((o,i)=>`<label class="pairc${o.kind==='air'||o.ok?'':' off'}"><input type="radio" name="pr" value="${i}" ${i===scrSel?'checked':''} ${o.kind==='air'||o.ok?'':'disabled'}><div><b>${esc(o.pair.cs)}</b><div class="meta">2 × F/A-18C Hornet · ${o.meta}</div></div><div class="eta">${mmss(o.eta)}<small>to intercept</small></div></label>`).join('');
-  const mark=()=>document.querySelectorAll('#scrPairs .pairc').forEach((l,i)=>l.classList.toggle('on',i===scrSel));mark();
+  $('#scrPairs').innerHTML=opts.map((o,i)=>`<label class="pairc${o.kind==='air'||o.ok?'':' off'}"><input type="radio" name="pr" value="${i}" ${i===scrSel?'checked':''} ${o.kind==='air'||o.ok?'':'disabled'}><div><b>${esc(o.pair.cs)}</b><div class="meta">2 × ${esc(fType(o.pair).name)} · ${o.meta}</div></div><div class="eta">${mmss(o.eta)}<small>to intercept</small></div></label>`).join('');
+  const mark=()=>{document.querySelectorAll('#scrPairs .pairc').forEach((l,i)=>l.classList.toggle('on',i===scrSel));$('#scrLoad').textContent=fType(opts[scrSel].pair).load};mark();
   $('#scrPairs').onchange=e=>{scrSel=+e.target.value;mark();sfx.click()};
   $('#scr')._opts=opts;const wasOpen=!$('#scr').hidden;$('#scr').hidden=false;if(!wasOpen){sfx.click();$('#holdBtn').focus()}
 }
@@ -1284,7 +1316,7 @@ function requestAuth(){
     else{I.auth='denied';I.denied=miss;log('gov',who,I.kind==='enemyProbe'&&I.lock?'Denied. A radar lock is not an attack. Hold fire and show them the way out.':`Denied. Missing: ${miss.join('; ').toLowerCase()}. Ask me again when you have it.`,true);act(`Authorization denied — missing: ${miss.join('; ').toLowerCase()}.`);sfx.denied()}
     buildInc()});buildInc();
 }
-const inGbad=a=>GBAD.find(g=>dist(g,a)<g.r);
+const inGbad=a=>GBAD.find(g=>dist(g,a)<g.r&&a.alt<=(g.maxAlt||1e9));
 function fire(src){
   const I=I_();if(!I||I.auth!=='granted'||I.fired)return;const a=I.ac;
   if(I.armed!==src){I.armed=src;sfx.click();buildInc();setTimeout(()=>{if(I.armed===src){I.armed=null;buildInc()}},5000);return}
@@ -1652,7 +1684,7 @@ function showCard(title,sub,txt,btns){const c=$('#opsCard');$('#ocTitle').textCo
   const was=c.hidden;c.hidden=false;if(was){sfx.chime()}}
 function closeCard(){S.card=null;$('#opsCard').hidden=true;S.nextCard=S.t+rnd(240,420)}
 function offerCard(){
-  const opts=[];if(SET.kinds.includes('live')&&PAIRS.some(p=>p.state==='ready'))opts.push('live','live');if(SET.kinds.includes('req')){opts.push('search','drone')}
+  const opts=[];if(G.kinds.includes('live')&&PAIRS.some(p=>p.state==='ready'))opts.push('live','live');if(G.kinds.includes('req')){opts.push('search','drone')}
   if(!opts.length||S.call){S.nextCard=S.t+120;return}const k=pick(opts);
   if(k==='live'){const a=spawnStateFlight({f:rnd(.08,.16)});S.ac.push(a);const pr=PAIRS.filter(p=>p.state==='ready').sort((p,q)=>(p.cs==='VIPER 21')-(q.cs==='VIPER 21'))[0];
     S.card={kind:'live',ac:a,until:S.t+90};
@@ -1737,8 +1769,8 @@ function cardTick(){
 
 /* ---------- weather: storm cells that aircraft fly around ---------- */
 function newCell(x,y,r,lvl){return {x,y,r,lvl,blobs:Array.from({length:ri(4,6)},()=>({dx:rnd(-.5,.5)*r,dy:rnd(-.5,.5)*r,r:r*rnd(.45,.8)}))}}
-function setupWeather(){S.wx=[];S.wind={b:rnd(55,95),v:rnd(14,22)};if(SET.wx==='clear')return;const n=SET.wx==='storms'?ri(4,6):ri(2,3);
-  for(let i=0;i<n;i++)S.wx.push(newCell(rnd(-95,95),rnd(-55,60),SET.wx==='storms'?rnd(5.5,10):rnd(3.5,6.5),SET.wx==='storms'?ri(2,3):ri(1,2)))}
+function setupWeather(){S.wx=[];S.wind={b:rnd(55,95),v:rnd(14,22)};if(G.wx==='clear')return;const n=G.wx==='storms'?ri(4,6):ri(2,3);
+  for(let i=0;i<n;i++)S.wx.push(newCell(rnd(-95,95),rnd(-55,60),G.wx==='storms'?rnd(5.5,10):rnd(3.5,6.5),G.wx==='storms'?ri(2,3):ri(1,2)))}
 function stepWx(dt){const m=S.wind.v*dt/3600;for(const w of S.wx){w.x+=m*Math.sin(S.wind.b*D2R);w.y+=m*Math.cos(S.wind.b*D2R);if(w.x>120||w.y>90||w.y<-90){w.x=-120;w.y=rnd(-55,60)}}}
 function wxAvoid(a,force){
   if(!S.wx.length||(a.inc&&!force)||a.mode!=='route'||a.kind==='ga'||a.kind==='mil'||a.kind==='prim'||a.kind==='bal'||(a.devT>S.t&&!force)||a.alt<8000)return false;
@@ -1852,6 +1884,7 @@ function resolve(code,I0){
     else if(I.scr&&['guard','self'].includes(code))trust(-4,'Jets scrambled, but the radio solved it',null,I);
     if(I.brief&&benignTruth(k))trust(-2,`Briefed the ${authority(I)} about a harmless case`,null,I);
     I.trustTot=(I.trust||[]).reduce((t,x)=>t+x[0],0)}
+  if(G.story)stAfterCase(I,code,pts,title);
   const a=I.ac;a.inc=false;a.off=a.kind==='ga'?a.off:false;if(['radiofail','hypoxia','state'].includes(I.kind)&&code!=='recovered'){a.off=true;a.nordo=true}
   if(code==='reached'&&I.kind==='enemyStrike'){S.fx.push({type:'x',x:I.zone.x,y:I.zone.y,t:S.t,life:90});sfx.boom();setTimeout(()=>sfx.boom(),500);a.mode='hdg';a.holdHdg=brg(a,a.home);a.cruise=4000;a.off=true;log('bad','Air surveillance',`Explosions reported at ${I.zone.name}. The attacker is turning away.`,true)}
   else if(code==='reached'){a.gone=true;S.fx.push({type:'x',x:a.x,y:a.y,t:S.t,life:60});sfx.boom()}
@@ -1879,7 +1912,7 @@ function showDebrief(I,code,pts,title,why,eye){
   <p class="note">${esc(NOTES[(S.incN-1)%NOTES.length])}</p>
   <button class="big" id="debGo">Back to the scope</button><button class="big sec" id="debEnd">End shift</button>`;
   $('#deb').hidden=false;$('#ho').hidden=true;$('#debGo').focus();
-  $('#debGo').onclick=()=>{$('#deb').hidden=true;S.modal=false;S.inc=null;S.nextInc=S.tut?1e9:S.t+incGap();buildInc();tutTick()};
+  $('#debGo').onclick=()=>{$('#deb').hidden=true;S.modal=false;S.inc=null;S.nextInc=S.tut?1e9:S.t+incGap();buildInc();tutTick();if(G.story&&ST.dayDone>=ST.plan.quota)setTimeout(()=>{if(!S.modal&&G.story)storyDayEnd(false)},700)};
   $('#debEnd').onclick=showReport;
 }
 function trustSummary(){
@@ -1888,6 +1921,7 @@ function trustSummary(){
   return rows.length?`<h3>Where trust went</h3><ul class="ledger">${rows.map(([w,d])=>`<li><span>${esc(w)}</span><b class="${d<0?'n':'p'}">${d>0?'+':''}${d}</b></li>`).join('')}</ul>`:'';
 }
 function showReport(relieved){
+  if(G.story){storyDayEnd(relieved===true);return}
   if(relieved!==true)relieved=false;S.modal=true;try{speechSynthesis.cancel()}catch(e){}if(!S.tut)careerShift();
   let best=null;try{best=localStorage.getItem('hotmission.best');best=best===null?null:+best}catch(e){}
   try{if(!S.tut&&S.results.length&&(best===null||S.score>best))localStorage.setItem('hotmission.best',S.score)}catch(e){}
@@ -1981,6 +2015,27 @@ const F18=(()=>{
   both([A,[4.4,.42,.86],B],3);both([[4.4,.42,.86],[2.9,.42,.86],B],3);both([[2.9,.42,.86],Cc,B],3);  // canopy
   return F;
 })();
+function mkModel(st,tip,parts){
+  const ring=([x,w,t,b])=>{const m=(t+b)/2*.6;return [[x,0,t],[x,.7*w,t*.85],[x,w,m],[x,.8*w,b*.7],[x,0,b],[x,-.8*w,b*.7],[x,-w,m],[x,-.7*w,t*.85]]};
+  const F=[],R=st.map(ring);for(let i=0;i<8;i++)F.push({p:[tip,R[0][i],R[0][(i+1)%8]],c:0});
+  for(let s=0;s<R.length-1;s++)for(let i=0;i<8;i++){const j=(i+1)%8;F.push({p:[R[s][i],R[s][j],R[s+1][j],R[s+1][i]],c:0})}
+  F.push({p:R[R.length-1],c:2});const both=(p,c)=>{F.push({p,c});F.push({p:p.map(([x,y,z])=>[x,-y,z]),c})};parts(both,F);return F;
+}
+// Mirage IIIS: slim fuselage, big delta wing, one fin, no tailplane
+const MIRAGE=mkModel([[7.2,.35,.45,-.25],[5,.5,.65,-.35],[2.6,.62,.75,-.45],[0,.85,.7,-.55],[-4,.85,.65,-.5],[-6.6,.7,.55,-.35],[-7.4,.6,.5,-.3]],[8.6,0,.12],(both,F)=>{
+  both([[1.8,.8,.05],[-5.7,4.1,-.05],[-6.4,4.1,-.05],[-6.4,.8,.05]],0);
+  F.push({p:[[-3.4,0,.6],[-5.7,0,3.4],[-6.9,0,3.4],[-6.9,0,.55]],c:0});
+  both([[2.6,.62,.35],[2.6,1.05,.35],[2.6,1.05,-.4],[2.6,.62,-.4]],2);both([[2.6,1.05,.35],[-1.6,1.1,.3],[-1.6,1.1,-.4],[2.6,1.05,-.4]],0);
+  both([[-1.2,2.6,-.2],[-3.6,2.6,-.2],[-3.6,2.6,-.45],[-1.2,2.6,-.45]],1);
+  const A=[4.7,0,.66],B=[3.5,0,1.15],Cc=[1.9,0,.78];both([A,[3.9,.34,.72],B],3);both([[3.9,.34,.72],[2.5,.34,.72],B],3);both([[2.5,.34,.72],Cc,B],3)});
+// F-35A: wide blended body, trapezoid wing, small canted twin fins, one engine
+const F35=mkModel([[6.6,.5,.5,-.3],[4.4,.8,.8,-.4],[2.2,1.15,.85,-.5],[.5,1.6,.8,-.55],[-3.5,1.55,.75,-.5],[-6.4,1.0,.6,-.4],[-7.2,.7,.55,-.3]],[8.0,0,.12],(both,F)=>{
+  both([[.9,1.5,.1],[-2.6,5.3,.05],[-4.0,5.3,.05],[-4.4,1.5,.1]],0);
+  both([[-5.0,1.1,.12],[-6.6,3.3,.08],[-7.5,3.3,.08],[-7.4,1.0,.12]],0);
+  both([[-3.4,1.0,.75],[-5.0,2.1,2.7],[-6.2,2.15,2.7],[-6.1,1.0,.6]],0);
+  both([[2.1,1.5,.3],[2.1,1.5,-.45],[2.1,1.0,-.45],[2.1,1.0,.3]],2);
+  const A=[5.0,0,.82],B=[3.6,0,1.4],Cc=[2.0,0,.96];both([A,[4.2,.46,.88],B],3);both([[4.2,.46,.88],[2.6,.46,.88],B],3);both([[2.6,.46,.88],Cc,B],3)});
+const MODELS={f18:F18,mirage:MIRAGE,f35:F35};
 const FCOL=[[205,236,218],[236,255,244],[12,28,20],[62,118,92]];
 const SHELTERS=[-14,4];
 function spline(pts){
@@ -2008,7 +2063,7 @@ function drawJet3D(c,P,j,ts,lum){
   const tf=([x,y,z])=>{const x2=x*cp-z*sp,z2=x*sp+z*cp;return [j.x+x2*hx+y*hy,j.y+x2*hy-y*hx,j.z+z2+1.9]};
   if(j.gear){c.lineWidth=1.3;for(const g of [[5.6,0],[-1.2,1.4],[-1.2,-1.4]]){const a=P(tf([g[0],g[1],-.4])),b=P(tf([g[0],g[1]*1.1,-1.9]));if(a[2]<1||b[2]<1)continue;c.strokeStyle=shade([150,190,170],lum);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.fillStyle='#030a06';c.beginPath();c.arc(b[0],b[1],Math.max(1.3,.38*FOC/b[2]),0,7);c.fill()}}
   const Lt=V3.norm([.35,-.55,.75]),faces=[];
-  for(const fc of F18){const w=fc.p.map(tf),pr=w.map(P);if(pr.some(q=>q[2]<1))continue;const n=V3.norm(V3.cross(V3.sub(w[1],w[0]),V3.sub(w[2],w[0])));faces.push({pr,z:pr.reduce((s,q)=>s+q[2],0)/pr.length,c:fc.c,sh:.4+.6*Math.abs(V3.dot(n,Lt))})}
+  for(const fc of (MODELS[j.model]||F18)){const w=fc.p.map(tf),pr=w.map(P);if(pr.some(q=>q[2]<1))continue;const n=V3.norm(V3.cross(V3.sub(w[1],w[0]),V3.sub(w[2],w[0])));faces.push({pr,z:pr.reduce((s,q)=>s+q[2],0)/pr.length,c:fc.c,sh:.4+.6*Math.abs(V3.dot(n,Lt))})}
   faces.sort((a,b)=>b.z-a.z);
   for(const fc of faces){c.fillStyle=shade(FCOL[fc.c],fc.c===2?1:fc.sh*lum);c.beginPath();fc.pr.forEach((q,i)=>c[i?'lineTo':'moveTo'](q[0],q[1]));c.closePath();c.fill()}
   if(j.eng||j.ab){c.save();c.globalCompositeOperation='lighter';
@@ -2024,7 +2079,7 @@ function drawJet3D(c,P,j,ts,lum){
 function camText(c,txt,x,y,size,align,col){c.font=`${size}px "Share Tech Mono",monospace`;c.textAlign=align;c.textBaseline='top';c.fillStyle='rgba(0,0,0,.6)';c.fillText(txt,x+1,y+1);c.fillStyle=col||'#e2fbe9';c.fillText(txt,x,y)}
 function drawQRA(c,w,h,C,el,ts){
   const f=C.f,p=f.pair,lum=daylight(),T=qraT(f),t=S.t,night=1-lum;
-  const jets=[0,1].map(i=>({i,...jetState(i,f)})),lead=jets[0];
+  const jets=[0,1].map(i=>({i,model:f.pair.type,...jetState(i,f)})),lead=jets[0];
   let tx=4,tz=2;if(t>=T.roll-1||C.mode==='air'){tx=Math.min(4,lead.x+5);tz=2+lead.z*.75}
   const cp=[0,-30,5.5],fw=V3.norm(V3.sub([tx,18,tz],cp)),rt=V3.norm(V3.cross(fw,[0,0,1])),up=V3.cross(rt,fw);FOC=(w/2)/Math.tan(30*D2R);
   const yaw=Math.atan2(fw[0],fw[1]);
@@ -2066,7 +2121,7 @@ function drawQRA(c,w,h,C,el,ts){
   if(Math.sin(ts/300)>0){c.fillStyle='#ff5a4a';c.beginPath();c.arc(w-50,48,4,0,7);c.fill()}camText(c,'REC',w-42,42,12,'left');
   if(idx!==0||Math.sin(ts/150)>0)camText(c,stage,10,24,20,'left',idx===0?'#ff8a7e':'#ffffff');
   camText(c,C.mode==='launch'?`T−${mmss(f.launchAt-t)}`:`+${Math.floor(t-f.launchAt)}s`,w-46,8,22,'right',idx===0?'#ff8a7e':'#e2fbe9');
-  camText(c,`${p.cs} · 2 × F/A-18C · ${p.tails} · ${fmtT(t)}`,10,h-17,11,'left','#a9d9bf');
+  camText(c,`${p.cs} · 2 × ${fType(p).short} · ${p.tails} · ${fmtT(t)}`,10,h-17,11,'left','#a9d9bf');
 }
 function drawLiner(c,L,small,ts){
   if(small){c.fillStyle='#8f9e96';c.beginPath();c.ellipse(0,0,.42*L,.06*L,0,0,7);c.fill();c.fillRect(-.45*L,-.17*L,.06*L,.15*L);c.fillStyle='#6f7d76';c.fillRect(-.12*L,-.1*L,.3*L,.025*L);c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.ellipse(.43*L,0,.015*L,.11*L,0,0,7);c.fill();return}
@@ -2132,7 +2187,7 @@ function qraState(f,a){
   else if(f.state==='dash'){idx=5;const d0=f.d0||(f.d0=dist(f,a)+.1);frac=.5+.45*clamp(1-dist(f,a)/d0,0,1)}
   else if(f.state==='escort'){idx=7;frac=1}else{idx=8;frac=1}
   const closure=f.state==='dash'?Math.round(f.gs-a.gs*Math.cos((a.hdg-brg(f,a))*D2R)):0;
-  const eta=f.state==='launch'?interceptEta(f.pair.base,a,f.launchAt-S.t,DASH(f.sup)):f.state==='dash'?interceptEta(f,a,0,Math.max(f.gs,300)):0;
+  const eta=f.state==='launch'?interceptEta(f.pair.base,a,f.launchAt-S.t,DASH(f.sup,f.pair)):f.state==='dash'?interceptEta(f,a,0,Math.max(f.gs,300)):0;
   return {idx,frac,closure,eta};
 }
 function buildInc(){
@@ -2165,13 +2220,13 @@ function buildInc(){
    <li>${dot(I.flr===2?'ok':I.flr===-1?'bad':I.flr?'run':'')}<button class="act" id="bFlr" title="Key: F" ${I.sig!==-1||I.flr||I.pending||!f||f.state!=='escort'?'disabled':''}>Fire warning flares</button><div class="st">${I.sig!==-1&&!I.flr?'Only after signals are ignored':I.flr===2?'Complying':I.flr===-1?'Ignored':''}</div></li>
    <li>${dot(I.auth==='granted'?'ok':I.auth==='denied'?'bad':I.auth==='pending'||I.brief==='busy'?'run':I.brief==='done'?'ok':'')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief||sc?'disabled':''}>${I.brief==='done'?`${aWho} briefed ✓`:I.brief==='busy'?'Briefing…':`Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief!=='done'||I.auth==='pending'||I.auth==='granted'?'disabled':''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
    <li>${dot(I.fired?'bad':'')}<div class="two"><button class="act red ${I.armed==='f'?'arm':''}" id="bFireF" ${fireF?'':'disabled'}>${I.armed==='f'?'Confirm: fire':'Give order to fire'}</button><button class="act red ${I.armed==='g'?'arm':''}" id="bFireG" ${fireG?'':'disabled'}>${I.armed==='g'?'Confirm: launch':'Fire ground-to-air missile'}</button></div>
-     <div class="st">${I.fired?'Weapon released':I.auth!=='granted'?'Locked until authorization is granted':`${f&&f.state==='escort'?'Fighters in position':'Fighters not in position'} · ${g?`within ${g.name} range`:'outside ground air defence range'}`}</div></li>
+     <div class="st">${I.fired?'Weapon released':I.auth!=='granted'?'Locked until authorization is granted':`${f&&f.state==='escort'?'Fighters in position':'Fighters not in position'} · ${g?`within ${g.name} range`:GBAD.length?'outside ground air defence range (or too high)':'no ground air defence'}`}</div></li>
    <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>
   </ol>`;
   if($('#bHint'))$('#bHint').onclick=askHint;
   $('#bGuard').onclick=()=>guard('contact');if($('#bScr'))$('#bScr').onclick=openScramble;$('#bSig').onclick=signals;$('#bFlr').onclick=flares;$('#bAuth').onclick=requestAuth;$('#bBrief').onclick=briefAuth;$('#bHo').onclick=openHandover;$('#bSd').onclick=standDown;
   for(const b of box.querySelectorAll('[data-inv]'))b.onclick=()=>investigate(b.dataset.inv);for(const b of box.querySelectorAll('[data-talk]'))b.onclick=()=>sayTo(b.dataset.talk);$('#bFireF').onclick=()=>fire('f');$('#bFireG').onclick=()=>fire('g');
-  if(f)$('#qra').innerHTML=`<div class="qhead"><b>${esc(f.pair.cs)}</b><span>2 × F/A-18C · ${esc(f.pair.base.name)} · ${esc(f.pair.tails)}</span><span class="qeta" id="qEta"></span></div>
+  if(f)$('#qra').innerHTML=`<div class="qhead"><b>${esc(f.pair.cs)}</b><span>2 × ${esc(fType(f.pair).short)} · ${esc(f.pair.base.name)} · ${esc(f.pair.tails)}</span><span class="qeta" id="qEta"></span></div>
     <ol class="stages">${STAGES.map((s,i)=>`<li data-i="${i}">${s}</li>`).join('')}</ol><div class="qbar"><i id="qBar"></i></div>
     <div class="qstats"><span><small>Range</small><b id="qRng"></b></span><span><small>Closure</small><b id="qCl"></b></span><span><small>Fuel</small><b id="qFuel"></b></span><span><small>Speed</small><b id="qSpd"></b></span></div>`;
   updInc(true);
@@ -2195,7 +2250,7 @@ function renderTrack(){
   const a=S.sel,el=$('#selBody');
   if(!a||a.gone){$('#selTitle').textContent='Selected track';$('#selSub').textContent='click a blip';el.innerHTML='<p class="quiet">Click any aircraft to see its route and radio history, and to call it on Guard 121.5. Keep an eye out for tracks that stop following air traffic control.</p>';$('#accWrap').hidden=true;return}
   const I=I_(),isInc=I&&I.ac===a;
-  if(a.isF){$('#accWrap').hidden=true;$('#selTitle').textContent=a.pair.cs;$('#selSub').textContent='Swiss Air Force';el.innerHTML=`<dl class="trk"><dt>Aircraft</dt><dd>2 × F/A-18C Hornet · ${esc(a.pair.tails)}</dd><dt>Base</dt><dd>${esc(a.pair.base.name)}</dd><dt>Task</dt><dd>${esc({launch:'Starting up',dash:'Intercept',escort:'Escorting target',rtb:'Returning to base',cap:'Combat air patrol'}[a.state]||a.state)}</dd><dt>Altitude</dt><dd>${esc(flTxt(a.alt))}</dd><dt>Speed</dt><dd>${a.gs>600?'Mach '+(a.gs/573).toFixed(2):Math.round(a.gs)+' kt'}</dd><dt>Fuel</dt><dd>${Math.round(a.fuel)}%</dd></dl>`;return}
+  if(a.isF){$('#accWrap').hidden=true;$('#selTitle').textContent=a.pair.cs;$('#selSub').textContent='Swiss Air Force';el.innerHTML=`<dl class="trk"><dt>Aircraft</dt><dd>2 × ${esc(fType(a.pair).name)} · ${esc(a.pair.tails)}</dd><dt>Base</dt><dd>${esc(a.pair.base.name)}</dd><dt>Task</dt><dd>${esc({launch:'Starting up',dash:'Intercept',escort:'Escorting target',rtb:'Returning to base',cap:'Combat air patrol'}[a.state]||a.state)}</dd><dt>Altitude</dt><dd>${esc(flTxt(a.alt))}</dd><dt>Speed</dt><dd>${a.gs>600?'Mach '+(a.gs/573).toFixed(2):Math.round(a.gs)+' kt'}</dd><dt>Fuel</dt><dd>${Math.round(a.fuel)}%</dd></dl>`;return}
   if(a.prim){$('#accWrap').hidden=true;$('#selTitle').textContent='Primary radar return';$('#selSub').textContent='no transponder';
     el.innerHTML=`<dl class="trk"><dt>Speed</dt><dd>${Math.round(a.gs)} kt</dd><dt>Heading</dt><dd>${h3(a.hdg)}°</dd><dt>Altitude</dt><dd>unknown — primary radar only</dd></dl><button class="act prim-btn mil" id="bPrim">That’s the one — tell ${S.card&&S.card.rega?'Rega':'Swiss Radar'}</button>`;$('#bPrim').onclick=()=>pickPrim(a);return}
   $('#selTitle').textContent=isInc?`${a.kind==='mil'?'HOSTILE PATTERN':'NOT FOLLOWING ATC'} — ${a.hidden?'unknown':a.cs}`:a.cs;$('#selSub').textContent=a.hidden?'no flight plan':a.airline?a.airline.name:a.statecl?'state flight':a.glider?'glider':a.rega?'Rega rescue helicopter':a.kind==='ga'?'VFR':'';
@@ -2466,8 +2521,7 @@ function tutTick(){
 }
 function tutClear(){$('#coach').hidden=true;document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'))}
 function tutStart(){
-  const keep={lvl:SET.lvl,start:SET.start,wx:SET.wx};SET.lvl='real';SET.start=14;SET.wx='clear';
-  $('#intro').hidden=true;unlock();sfx.chime();newShift();Object.assign(SET,keep);
+  $('#intro').hidden=true;unlock();sfx.chime();newShift({lvl:'real',kinds:['wrongfreq','fa'],wx:'clear',start:14,story:null});
   S.nextInc=1e9;S.nextCard=1e9;S.nextAmb=1e9;S.tut={i:0,I:null,ring:null,scrolled:-1};
   $('#lvlTag').textContent='TUTORIAL';$('#lvlTag').className='';
   tutGo(0);
@@ -2475,19 +2529,235 @@ function tutStart(){
 function tutEnd(setup){
   if(!S.tut)return;S.tut=null;tutClear();
   if(setup){S.run=false;S.modal=true;try{speechSynthesis.cancel()}catch(e){}endCall('silent');for(const id of ['#deb','#scr','#ho','#cam'])$(id).hidden=true;S.cam=null;renderSetup();$('#intro').hidden=false;window.scrollTo(0,0)}
-  else{S.nextInc=S.t+incGap();S.nextCard=S.t+rnd(150,260);S.nextAmb=S.t+rnd(40,90);$('#lvlTag').textContent=LEVELS[S.level].tag;setSpeed(2)}
+  else{Object.assign(G,{kinds:SET.kinds.slice()});S.nextInc=S.t+incGap();S.nextCard=S.t+rnd(150,260);S.nextAmb=S.t+rnd(40,90);$('#lvlTag').textContent=LEVELS[S.level].tag;setSpeed(2)}
 }
 $('#coachSkip').onclick=()=>tutEnd(true);
 $('#tutBtn').onclick=tutStart;
 $('#tutHint').hidden=!!career().shifts;
+/* ---------- story mode: fifteen days, one Mirage pair to start, parliament pays for the rest ---------- */
+const STK='hotmission.story';
+let ST=null;
+const STORY_KINDS=['wrongfreq','radiofail','ga','state','hypoxia','hijackNeg','hijackHostile','fa','enemyProbe','enemyRecon','enemyStrike','live','req'];
+const GBS={stinger:{name:'Stinger team',r:3.5,max:11000,pow:.4},iris:{name:'IRIS-T SLM',r:13,max:60000,pow:1.5},patriot:{name:'Patriot',r:30,max:80000,pow:2.5}};
+const SITES=[{id:'bern',name:'Bern',lat:46.95,lon:7.45},{id:'zrh',name:'Zurich',lat:47.40,lon:8.52},{id:'gva',name:'Geneva',lat:46.24,lon:6.15},{id:'bsl',name:'Basel',lat:47.55,lon:7.60},
+  {id:'aar',name:'the Aargau nuclear plants',short:'Aargau',lat:47.46,lon:8.10},{id:'pay',name:'Payerne air base',short:'Payerne',lat:46.82,lon:6.94},{id:'emm',name:'Emmen air base',short:'Emmen',lat:47.08,lon:8.29},{id:'lug',name:'Lugano',lat:46.02,lon:8.95}];
+const PAIR_CS=['VIPER 21','VIPER 23','COBRA 31','COBRA 33','HAWK 41','HAWK 43','EAGLE 51','EAGLE 53'];
+const ALERT_SPEED=[150,100,60],ALERT_NAME=['15-minute alert','10-minute alert','5-minute cockpit readiness'];
+const HOURS=[[8,18],[6,22],[0,24]],HOURS_NAME=['office hours only (08:00–18:00)','06:00–22:00','around the clock'];
+const STH=[10,14,9,15,20,13,7,22,16,2,11,19,14,23,13];
+const CAT=[
+ {id:'mirage',sec:'Fighters',kind:'jet',name:'Pair of Mirage IIIS',desc:'Old but cheap. Slower and thirstier than modern jets.',cost:150,trust:55,day:1,days:2},
+ {id:'f18',sec:'Fighters',kind:'jet',name:'Pair of F/A-18C Hornets',desc:'Fast all-weather fighters with long legs — the backbone of a modern air force.',cost:450,trust:60,day:4,days:3},
+ {id:'f35',sec:'Fighters',kind:'jet',name:'Pair of F-35A Lightning II',desc:'The newest jets: the fastest intercepts, the longest patrols, the best sensors. Expensive.',cost:900,trust:68,day:8,days:4},
+ {id:'hours1',sec:'Readiness',kind:'hours',v:1,name:'Alert from 06:00 to 22:00',desc:'Crews on alert from early morning to late evening, not just office hours.',cost:60,trust:52,day:1,days:1},
+ {id:'hours2',sec:'Readiness',kind:'hours',v:2,name:'Alert around the clock',desc:'A pair ready day and night, every day of the year.',cost:140,trust:58,day:3,days:2},
+ {id:'speed1',sec:'Readiness',kind:'speed',v:1,name:'10-minute alert',desc:'The alert pair is airborne in 10 minutes instead of 15.',cost:90,trust:55,day:2,days:1},
+ {id:'speed2',sec:'Readiness',kind:'speed',v:2,name:'5-minute cockpit readiness',desc:'Pilots wait in the cockpit: airborne in 5 minutes.',cost:220,trust:65,day:7,days:2},
+ {id:'stinger',sec:'Air defence',kind:'gbad',name:'Stinger team',desc:'Shoulder-launched missiles. Short range (3 nm), low-flying targets only.',cost:40,trust:50,day:1,days:1},
+ {id:'iris',sec:'Air defence',kind:'gbad',name:'IRIS-T SLM battery',desc:'Medium range (13 nm), up to 60,000 ft.',cost:380,trust:60,day:5,days:3},
+ {id:'patriot',sec:'Air defence',kind:'gbad',name:'Patriot battery',desc:'Long range (30 nm), every altitude.',cost:850,trust:70,day:9,days:4}];
+const STORY_BEATS={
+ 1:{news:'Your first day as duty officer. Switzerland is at peace, and the Air Force is small: one pair of ageing Mirage IIIS at Payerne, on alert during office hours only, and no ground air defence at all. Parliament has cut the budget for years.',force:{0:'wrongfreq'}},
+ 2:{news:'Parliament debates the air force budget again. “Who would attack Switzerland?” asks one member. Win their trust, and they will pay for more.'},
+ 3:{news:'The World Economic Forum opens in Davos. Heads of state fly in; restricted airspace is in force around Davos, and private pilots keep straying into it.',force:{1:'ga'},w:{ga:2.5}},
+ 4:{news:'Last week a Swiss airliner lost its radios over France at night — French jets escorted it, because the Swiss pair was off duty. Questions in parliament. The F/A-18 programme is now on the table.'},
+ 5:{news:'Troops are massing at a border in eastern Europe. Airlines reroute, and more traffic than ever crosses Switzerland. Parliament will now consider the IRIS-T SLM air defence system.'},
+ 6:{news:'NATO reports unidentified military aircraft probing airspace all over Europe, transponders off.',force:{2:'enemyProbe'}},
+ 7:{news:'A drone was seen near a Swiss nuclear plant last night. The police could not identify it.',force:{1:'enemyRecon'}},
+ 8:{news:'A cyber attack has disrupted an air traffic control centre next door. Crews report radio trouble all day. Parliament opens the debate on the F-35.',w:{radiofail:3,wrongfreq:2}},
+ 9:{news:'Diplomatic talks have collapsed. The Federal Council raises the alert level; the Patriot system is now up for a vote.',force:{3:'hijackNeg'}},
+ 10:{news:'Foreign fighters crossed into Austrian airspace yesterday. Switzerland\'s neighbours scramble every day.'},
+ 11:{news:'Spy drones over Swiss army bases. The army asks you to watch the low-level picture.',w:{enemyRecon:3}},
+ 12:{news:'Intelligence services warn that a group is planning to seize an airliner somewhere in Europe.',force:{2:'hijackHostile'}},
+ 13:{news:'Many airlines have suspended flights over the region. The sky over Switzerland is quieter — and the military traffic around it is heavier.'},
+ 14:{news:'An international peace conference opens in Geneva tomorrow. Security services fear an attack from the air.'},
+ 15:{news:'The peace conference opens in Geneva today. Every eye is on the sky. This is the day you prepared for.',force:{0:'enemyProbe',1:'enemyRecon',2:'enemyStrike',3:'hijackHostile'}}};
+const MOOD_NEWS=[
+ ['Record summer for Swiss tourism; airlines add flights to Zurich and Geneva.','A quiet year in European skies, says Eurocontrol.','The army sells off old equipment. “Peace dividend”, says the finance minister.'],
+ ['Neighbouring air forces report more unidentified aircraft near their borders.','Airlines reroute around a conflict zone; more traffic crosses Switzerland.','Parliament asks how ready the air force really is.'],
+ ['Military exercises along Europe\'s borders. NATO raises readiness.','Federal Council: “Switzerland must be able to protect its own airspace.”','Fighters are scrambled almost every day in Austria and Germany.'],
+ ['Foreign fighters violated Austrian airspace overnight.','Army reservists called up to guard key sites.','Airlines suspend flights over central Europe.']];
+
+const stSnap=()=>{const c=JSON.parse(JSON.stringify(ST));delete c.dayStart;return c};
+function stLoad(){try{const o=JSON.parse(localStorage.getItem(STK));return o&&o.v===1&&o.fleet?o:null}catch(e){return null}}
+function stSave(){if(!ST)return;try{localStorage.setItem(STK,JSON.stringify(ST))}catch(e){}}
+function stNew(){
+  ST={v:1,day:1,trust:50,total:0,shock:0,fleet:[{cs:'VIPER 21',type:'mirage',base:'LSMP',tails:'J-2311 / J-2327',since:1}],csN:1,hours:0,speed:0,gbad:[],orders:[],asked:0,fatigue:0,votes:[],hist:[],got:[],ended:false,ending:null};
+  stPlanDay();ST.dayStart=stSnap();stSave();
+}
+// how tense the world is: the story's own pace, plus how weak (or strong) your air force looks, plus what happened lately
+function stBase(d){return d<=4?8+d*4:d<=9?26+(d-4)*6:d<=14?60+(d-9)*5:d===15?92:58+(d*37)%25}
+function stStrength(){return ST.fleet.reduce((s,p)=>s+FT[p.type].pow,0)+ST.hours*.8+ST.speed*.6+ST.gbad.reduce((s,g)=>s+GBS[g.sys].pow,0)}
+const stExpected=d=>1+.55*(Math.min(d,15)-1);
+const stDeter=()=>clamp((stExpected(ST.day)-stStrength())*2.5,-12,15);
+function stTension(){return Math.round(clamp(stBase(ST.day)+stDeter()+ST.shock,0,100))}
+const stLevel=t=>t<33?'real':t<60?'tense':'war';
+const MOOD=t=>t<20?'Peaceful':t<33?'Calm':t<47?'Uneasy':t<60?'Tense':t<75?'Critical':'Brink of war';
+const stChapter=d=>d<=4?['I','Quiet skies']:d<=9?['II','Storm clouds']:d<=14?['III','On the brink']:d===15?['IV','The day']:['V','After the storm'];
+function stPlanDay(){
+  const d=ST.day,t=stTension(),beat=STORY_BEATS[d]||{};
+  ST.plan={quota:d===15?4:d<=2?3:d<=6?4:5,start:d<=15?STH[d-1]:ri(0,23),wx:d===15?'clear':pick(['clear','clear','showers','showers','storms']),forced:{...(beat.force||{})},tension:t,lvl:d===15?'war':stLevel(t)};
+  ST.inDay=false;ST.dayDone=0;ST.dayResults=[];ST.dayScore=0;ST.dayTrust0=ST.trust;ST.clock=null;
+}
+const onDuty=h=>{const [a,b]=HOURS[ST.hours];return h>=a&&h<b};
+function stPairs(){
+  ST.fleet.forEach((p,i)=>PAIRS.push({cs:p.cs,base:BASES.find(b=>b.id===p.base)||BASES[0],tails:p.tails,type:p.type,qra:i===0,delay:150,state:'ready',readyAt:0,role:''}));
+  for(const g of ST.gbad){const s=SITES.find(x=>x.id===g.site)||SITES[0],y=GBS[g.sys];GBAD.push(mk({name:`${y.name} ${s.short||s.name}`,lat:s.lat,lon:s.lon,r:y.r,maxAlt:y.max}))}
+  stReadiness();
+}
+// alert hours and alert speed decide how fast each pair gets airborne right now
+function stReadiness(){
+  if(!G.story)return;const on=onDuty(hourNow()),sp=ALERT_SPEED[ST.speed];
+  for(const p of PAIRS){if(p.state!=='ready'&&p.state!=='turn')continue;
+    p.delay=!on?540:p.qra?sp:Math.round(sp*2.2);
+    p.role=!on?'Off duty — crews called in from home, about 45 minutes':p.qra?`On alert · ${ALERT_NAME[ST.speed]}`:'Standby — slower start'}
+}
+function stHud(){if(!G.story)return;const t=ST.plan.tension;$('#lvlTag').textContent=`DAY ${ST.day} · ${MOOD(t).toUpperCase()} · CASE ${Math.min(ST.dayDone+(S.inc&&!S.inc.done?1:0),ST.plan.quota)}/${ST.plan.quota}`;$('#lvlTag').className=t>=60?'war':''}
+function stAfterCase(I,code,pts,title){
+  const k=I.kind,en=isEnemy(k);let sh=0;
+  if(code==='reached')sh=en?10:6;else if(en&&code==='left')sh=5;else if(en&&code==='escortedOut')sh=-2;else if(en&&code==='shot')sh=2;else if(code==='shotInnocent')sh=4;
+  ST.shock=clamp(ST.shock+sh,-10,30);
+  ST.dayDone++;ST.dayResults.push({cs:I.ac.cs,kind:k,code,pts,title});ST.dayScore=S.score;ST.trust=Math.round(S.trust);ST.clock=S.t;ST.inDay=true;stSave();stHud();
+}
+function stForces(){
+  const pairs=ST.fleet.map((p,i)=>`${p.cs} (${FT[p.type].short}, ${(BASES.find(b=>b.id===p.base)||BASES[0]).name}${i===0?', alert pair':''})`).join(', ');
+  return `${pairs}. Alert ${HOURS_NAME[ST.hours]}, ${ALERT_NAME[ST.speed]}. ${ST.gbad.length?'Ground air defence: '+ST.gbad.map(g=>`${GBS[g.sys].name} at ${(SITES.find(s=>s.id===g.site)||{}).name}`).join(', ')+'.':'No ground air defence.'}`;
+}
+function stOdds(it){return clamp(.45+(ST.trust-it.trust)/45+(stTension()-30)/110-ST.fatigue*.12-it.cost/2500,.05,.95)}
+const ODDS=p=>p>=.7?['Likely yes','g']:p>=.45?['Close vote','m']:['Unlikely','b'];
+function stTails(type){const pre={mirage:'J-23',f18:'J-50',f35:'J-60'}[type],n=()=>String(ri(1,36)).padStart(2,'0');let a=n(),b=n();while(b===a)b=n();return `${pre}${a} / ${pre}${b}`}
+function stBlocked(it){
+  if(ST.day<it.day)return `On the agenda from day ${it.day}`;
+  if(it.kind==='hours'&&ST.hours>=it.v)return 'Already in service';if(it.kind==='speed'&&ST.speed>=it.v)return 'Already in service';
+  if((it.kind==='hours'||it.kind==='speed')&&(it.v-1)>(it.kind==='hours'?ST.hours:ST.speed))return `First: ${CAT.find(x=>x.kind===it.kind&&x.v===it.v-1).name}`;
+  if(ST.orders.some(o=>o.id===it.id&&(it.kind==='hours'||it.kind==='speed')))return 'Already ordered';
+  if(ST.trust<it.trust)return `Needs trust ${it.trust} — you have ${ST.trust}`;
+  if(ST.asked===ST.day)return 'Parliament meets again tomorrow';
+  return '';
+}
+function stTargets(it){
+  if(it.kind==='jet'){const n=ST.fleet.length+ST.orders.filter(o=>o.kind==='jet'&&o.target.startsWith('new:')).length,out=[];
+    if(n<4)for(const b of BASES)out.push([`new:${b.id}`,`New pair at ${b.name}`]);
+    for(const p of ST.fleet)if(FT[p.type].pow<FT[it.id].pow&&!ST.orders.some(o=>o.target===p.cs))out.push([p.cs,`Replace ${p.cs} (${FT[p.type].short})`]);
+    return out}
+  if(it.kind==='gbad')return SITES.map(s=>[s.id,`At ${s.name}`]);
+  return null;
+}
+function stAsk(id,target){
+  const it=CAT.find(x=>x.id===id);if(!it||stBlocked(it))return null;const p=stOdds(it),ok=Math.random()<p;
+  const yes=ok?ri(101,Math.max(102,101+Math.round(90*p))):ri(Math.max(20,Math.round(100-90*(1-p))),99);
+  ST.asked=ST.day;const v={day:ST.day,id,name:it.name,target,yes,no:200-yes,ok};ST.votes.push(v);
+  if(ok){ST.fatigue+=1;ST.orders.push({id,kind:it.kind,target:target||'',due:ST.day+it.days,name:it.name})}
+  stSave();return v;
+}
+function stApply(o){
+  if(o.kind==='jet'){if(o.target.startsWith('new:')){const cs=PAIR_CS[ST.csN++]||`EAGLE ${50+ST.csN}`;ST.fleet.push({cs,type:o.id,base:o.target.slice(4),tails:stTails(o.id),since:ST.day});return `${cs}: 2 × ${FT[o.id].name} at ${BASES.find(b=>b.id===o.target.slice(4)).name}`}
+    const p=ST.fleet.find(x=>x.cs===o.target);if(p){p.type=o.id;p.tails=stTails(o.id);p.since=ST.day}return `${o.target} now flies the ${FT[o.id].name}`}
+  if(o.kind==='hours'){ST.hours=Math.max(ST.hours,CAT.find(x=>x.id===o.id).v);return `Alert hours: ${HOURS_NAME[ST.hours]}`}
+  if(o.kind==='speed'){ST.speed=Math.max(ST.speed,CAT.find(x=>x.id===o.id).v);return `Alert speed: ${ALERT_NAME[ST.speed]}`}
+  if(o.kind==='gbad'){ST.gbad.push({sys:o.id,site:o.target});return `${GBS[o.id].name} at ${SITES.find(s=>s.id===o.target).name}`}
+}
+function stDeliver(){const got=[];ST.orders=ST.orders.filter(o=>{if(o.due>ST.day)return true;got.push(stApply(o));return false});return got}
+
+/* screens */
+function stShow(html,wide){S.modal=true;S.run=false;try{speechSynthesis.cancel()}catch(e){}endCall('silent');$('#intro').hidden=true;$('#scr').hidden=true;$('#ho').hidden=true;
+  const b=$('#debBox');b.classList.toggle('wide',!!wide);b.innerHTML=html;$('#deb').hidden=false;b.scrollTop=0}
+const gauge=t=>`<div class="gauge" role="img" aria-label="World mood ${t} of 100"><i style="left:calc(${t}% - 2px)"></i></div>`;
+function storyBrief(){
+  const d=ST.day,[cn,ct]=stChapter(d),t=stTension(),beat=STORY_BEATS[d],P=ST.plan,band=t<33?0:t<47?1:t<65?2:3;
+  P.tension=t;P.lvl=d===15?'war':stLevel(t);stSave();
+  const det=stDeter(),news=[beat?beat.news:null,pick(MOOD_NEWS[band])].filter(Boolean);
+  const pairs=ST.fleet.map((p,i)=>`<li><span><b>${esc(p.cs)}</b> · 2 × ${esc(FT[p.type].name)} · ${esc((BASES.find(b=>b.id===p.base)||BASES[0]).name)}</span><span>${i===0?'alert pair':'standby'}</span></li>`).join('');
+  const gb=ST.gbad.length?ST.gbad.map(g=>`<li><span><b>${esc(GBS[g.sys].name)}</b> · ${esc(SITES.find(s=>s.id===g.site).name)}</span><span>${GBS[g.sys].r} nm</span></li>`).join(''):'<li><span>None</span><span></span></li>';
+  const on=h=>h>=HOURS[ST.hours][0]&&h<HOURS[ST.hours][1];
+  stShow(`<p class="note">Story · Chapter ${cn}: ${esc(ct)}</p><h2>Day ${d}${ST.inDay?' — continued':''}</h2>
+  <p>${ST.inDay?`You are back at your desk: ${ST.dayDone} of ${P.quota} cases done today.`:`Shift starts at ${String(P.start).padStart(2,'0')}:00 · ${P.wx==='clear'?'clear skies':P.wx==='showers'?'showers':'storm cells'} · about ${P.quota} cases expected.`}${on(P.start)?'':' <b style="color:var(--hot)">Your alert pair is off duty at this hour</b> — scrambles take about 45 minutes.'}</p>
+  <h3>World mood: ${esc(MOOD(t))}</h3>${gauge(t)}
+  <p class="note">${det>3?'Abroad, Switzerland\'s thin air force is noticed — weakness invites trouble.':det<-3?'Your air force is taken seriously abroad; that keeps some trouble away.':'Your air force is about as strong as the situation needs.'}</p>
+  <h3>News</h3><ul class="news">${news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+  ${ST.got&&ST.got.length?`<h3>Delivered today</h3><ul class="news">${ST.got.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
+  <h3>Your air force</h3><ul class="flt">${pairs}<li><span>Alert hours</span><span>${esc(HOURS_NAME[ST.hours])}</span></li><li><span>Alert speed</span><span>${esc(ALERT_NAME[ST.speed])}</span></li></ul>
+  <h3>Ground air defence</h3><ul class="flt">${gb}</ul>
+  ${ST.orders.length?`<h3>On order</h3><ul class="flt">${ST.orders.map(o=>`<li><span>${esc(o.name)}</span><span>arrives day ${o.due}</span></li>`).join('')}</ul>`:''}
+  <p class="note">Trust from Bern: <b>${ST.trust}</b> / 100 · Story score: <b>${ST.total+(ST.inDay?ST.dayScore:0)}</b></p>
+  <div class="btnrow"><button class="big" id="stGo">${ST.inDay?'Back to the scope':'Start the shift'}</button><button class="big sec" id="stParl">Parliament${ST.asked===ST.day?' (asked today)':''}</button><button class="ghost" id="stMenu">Menu</button></div>`);
+  $('#stGo').onclick=storyStartShift;$('#stParl').onclick=()=>storyParl();$('#stMenu').onclick=storyMenu;
+}
+function storyMenu(){$('#deb').hidden=true;S.modal=true;S.run=false;renderSetup();$('#intro').hidden=false}
+function storyStartShift(){
+  $('#deb').hidden=true;$('#debBox').classList.remove('wide');unlock();const P=ST.plan,resume=ST.inDay&&ST.clock;ST.got=[];
+  newShift({lvl:P.lvl,kinds:STORY_KINDS,wx:P.wx,start:(resume?ST.clock:P.start*3600)/3600,story:ST});
+  if(resume){S.score=ST.dayScore;S.results=ST.dayResults.map(r=>({...r}));S.incN=ST.dayDone;$('#score').textContent=S.score;$('#incCount').textContent=S.incN}
+  ST.inDay=true;ST.clock=S.t;stSave();stHud();
+}
+function storyParl(vote){
+  const t=stTension(),secs=['Fighters','Readiness','Air defence'];
+  const card=it=>{const bl=stBlocked(it),tg=stTargets(it),o=ODDS(stOdds(it));
+    return `<div class="item${bl?' off':''}"><h4>${esc(it.name)}</h4><p>${esc(it.desc)}</p><div class="row"><span>CHF ${it.cost} million · ${it.days} day${it.days>1?'s':''} to deliver</span></div>
+    ${tg?(tg.length?`<select data-tg="${it.id}" ${bl?'disabled':''}>${tg.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select>`:'<p>No room for more pairs, and nothing older to replace.</p>'):''}
+    <div class="row">${bl?`<span class="why">${esc(bl)}</span>`:`<span class="odds ${o[1]}">${o[0]}</span><button class="act" data-ask="${it.id}" ${tg&&!tg.length?'disabled':''}>Ask parliament</button>`}</div></div>`};
+  stShow(`<p class="note">Story · Day ${ST.day} · Federal Assembly</p><h2>Parliament</h2>
+  <p>Ask for one credit per day. The members vote on it: the more they trust you, and the tenser the world, the likelier a yes. Asking for a lot in a short time makes them tired of spending.</p>
+  <p class="note">Trust <b>${ST.trust}</b> / 100 · World mood <b>${esc(MOOD(t))}</b>${ST.fatigue>=1?` · ${ST.fatigue>=2.5?'Members are tired of spending':'Members are watching the spending'}`:''}</p>
+  ${vote?`<div class="vote" id="vote"><b>${esc(vote.name)}</b><div class="bar"><span class="y" style="width:0"></span><span class="n" style="width:0"></span></div><span id="vCount">Counting votes…</span></div>`:''}
+  ${secs.map(sc=>`<h3>${sc}</h3><div class="cat">${CAT.filter(it=>it.sec===sc).map(card).join('')}</div>`).join('')}
+  <div class="btnrow"><button class="big" id="stBack">Back to the morning brief</button></div>`,true);
+  $('#stBack').onclick=storyBrief;
+  document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{const id=b.dataset.ask,sel=document.querySelector(`[data-tg="${id}"]`),v=stAsk(id,sel?sel.value:'');if(v){sfx.click();storyParl(v)}});
+  if(vote){const y=$('#vote .y'),n=$('#vote .n');let k=0;const tick=()=>{k=Math.min(1,k+.08);const yy=Math.round(vote.yes*k),nn=Math.round(vote.no*k);y.style.width=(yy/2)+'%';n.style.width=(nn/2)+'%';$('#vCount').textContent=`National Council: ${yy} yes · ${nn} no`;
+      if(k<1)setTimeout(tick,45);else{$('#vCount').innerHTML=`National Council: ${vote.yes} yes · ${vote.no} no — <b style="color:${vote.ok?'#7ff2a8':'#ff9d9d'}">${vote.ok?`approved. Delivery on day ${ST.day+CAT.find(c=>c.id===vote.id).days}.`:'rejected. Try again another day.'}</b>`;vote.ok?sfx.granted():sfx.denied()}};tick()}
+}
+function storyDayEnd(relieved){
+  if(!G.story||!ST)return;if(!S.shiftSaved)careerShift();
+  if(relieved===true){S.modal=true;stShow(`<p class="note">Story · Day ${ST.day}</p><h2>Relieved of duty</h2><p>Bern has lost confidence in your judgement: trust fell to zero, and the Chief of the Armed Forces has replaced you.</p>
+    <div class="btnrow"><button class="big" id="stRetry">Try day ${ST.day} again</button><button class="big sec" id="stNewS">Start a new story</button><button class="ghost" id="stMenu">Menu</button></div>`);
+    $('#stRetry').onclick=()=>{ST=JSON.parse(JSON.stringify(ST.dayStart));ST.dayStart=stSnap();stSave();storyBrief()};$('#stNewS').onclick=()=>{stNew();storyBrief()};$('#stMenu').onclick=storyMenu;return}
+  const d=ST.day,res=S.results.filter(r=>r.kind!=='live'&&r.code!=='live'),t0=ST.dayTrust0,t1=Math.round(S.trust),early=ST.dayDone<ST.plan.quota;
+  ST.trust=t1;ST.total+=S.score;ST.hist.push({day:d,score:S.score,trust:t1,cases:ST.dayDone});
+  ST.shock*=.6;ST.fatigue=Math.max(0,ST.fatigue-.5);ST.inDay=false;const final=d===15&&!ST.ended;
+  if(final){const bad=res.filter(r=>['reached','shotInnocent'].includes(r.code)).length;ST.ending=bad===0&&t1>=50?'A':bad===0?'B':bad===1?'C':'D';ST.ended=true}
+  ST.day++;ST.got=stDeliver();stPlanDay();ST.dayStart=stSnap();stSave();
+  const nt=stTension();
+  stShow(`<p class="note">Story · End of day ${d}${early?' · ended early':''}</p><h2>${S.score>=300?'A strong day':S.score>=120?'A good day':S.score>=0?'A mixed day':'A bad day'}</h2><p class="pts ${S.score<0?'neg':'pos'}">${S.score}</p>
+  <p class="note">Trust: ${t0} → <b>${t1}</b> · Story score: <b>${ST.total}</b></p>
+  ${S.results.length?`<h3>Today</h3><ol class="tl">${S.results.map(r=>`<li><b>${esc(r.cs)}</b> — ${esc(r.title)} (${r.pts>0?'+':''}${r.pts})</li>`).join('')}</ol>`:''}
+  ${trustSummary()}
+  <h3>Tomorrow</h3><p>World mood: <b>${esc(MOOD(nt))}</b>${nt>ST.plan.tension?'':''}. ${ST.got.length?`Arriving overnight: ${esc(ST.got.join('; '))}.`:ST.orders.length?`Still on order: ${esc(ST.orders.map(o=>o.name).join(', '))}.`:'Nothing on order — tomorrow, think about asking parliament.'}</p>
+  <div class="btnrow"><button class="big" id="stNext">${final?'Read the ending':`Day ${ST.day}: morning brief`}</button><button class="ghost" id="stMenu">Menu</button></div>`);
+  $('#stNext').onclick=final?storyEnding:storyBrief;$('#stMenu').onclick=storyMenu;
+}
+const ENDINGS={A:['Clear skies over Geneva','Not one bomb fell and nobody died. The peace conference opened under a sky your pilots kept clear, and the delegates never knew how close it came. Parliament gives the Air Force a standing ovation — and the budget it asked for.'],
+  B:['Geneva holds','The conference went ahead and every attack was stopped — but Bern watched you closely, and some members ask whether it all had to be so close. Switzerland is safe; your career will be debated.'],
+  C:['One got through','Most of the threats were stopped, but one reached its target. The conference was moved, and the country mourns. There will be an inquiry — and new money for the Air Force.'],
+  D:['A dark day','Too much got through. The conference was cancelled and Switzerland is in shock. History will ask whether the Air Force was too small, too slow, or too late.']};
+function storyEnding(){
+  const [h,txt]=ENDINGS[ST.ending||'C'];
+  stShow(`<p class="note">Story · Epilogue</p><h2>${esc(h)}</h2><p>${esc(txt)}</p>
+  <p class="note">Story score <b>${ST.total}</b> · Trust <b>${ST.trust}</b> · Your air force: ${esc(stForces())}</p>
+  <p>The story is over — but the sky is never quiet. You can keep playing: new days, new trouble, and parliament still listens.</p>
+  <div class="btnrow"><button class="big" id="stMore">Keep playing</button><button class="big sec" id="stNewS">Start a new story</button><button class="ghost" id="stMenu">Menu</button></div>`);
+  $('#stMore').onclick=storyBrief;$('#stNewS').onclick=()=>{stNew();storyBrief()};$('#stMenu').onclick=storyMenu;
+}
+function storySetupInfo(){
+  const s=ST||stLoad();
+  if(!s)return '<p>Fifteen days. You start with one old Mirage pair, alert only during office hours, and no ground air defence — in a peaceful world that slowly turns dangerous. Earn Bern\'s trust and parliament pays for F/A-18s, F-35s, faster alerts and air defence. Your progress is saved after every case.</p>';
+  const [cn,ct]=stChapter(s.day);
+  return `<p><b>Saved story:</b> day ${s.day}${s.inDay?` (${s.dayDone} of ${s.plan.quota} cases done)`:''} · Chapter ${cn}: ${esc(ct)} · trust ${s.trust} · score ${s.total+(s.inDay?s.dayScore:0)}${s.ended?' · story finished':''}</p><p class="note">Your air force: ${esc((()=>{const k=ST;ST=s;const r=stForces();ST=k;return r})())}</p>`;
+}
 /* ---------- setup screen ---------- */
 function renderSetup(){
   $('#setLvl').innerHTML=Object.entries(LEVELS).map(([k,L])=>`<label class="lvl${k==='war'?' war':''}${SET.lvl===k?' on':''}"><input type="radio" name="lvl" value="${k}" ${SET.lvl===k?'checked':''}><b>${esc(L.name)}</b><small>${esc(L.desc)}</small></label>`).join('');
   $('#setWx').value=SET.wx;
   $('#setKinds').innerHTML=KIND_INFO.map(([k,l,en])=>`<label class="kchip${en===1?' en':en===2?' act2':''}${SET.kinds.includes(k)?' on':''}"><input type="checkbox" value="${k}" ${SET.kinds.includes(k)?'checked':''}>${esc(l)}</label>`).join('');
   $('#setVox').value=SET.vox;$('#setStart').value=String(SET.start);
-  const any=SET.kinds.some(k=>k!=='live'&&k!=='req');$('#setWarn').hidden=any;$('#startBtn').disabled=!any;
+  const any=SET.kinds.some(k=>k!=='live'&&k!=='req'),story=SET.mode==='story';$('#setWarn').hidden=any||story;$('#startBtn').disabled=!any&&!story;
+  document.querySelectorAll('#setMode .lvl').forEach(l=>{const on=l.querySelector('input').value===SET.mode;l.classList.toggle('on',on);l.querySelector('input').checked=on});
+  $('#freeOpts').hidden=story;$('#storyOpts').hidden=!story;document.querySelectorAll('.freeOnly').forEach(e=>e.hidden=story);
+  const sv=story&&(ST||stLoad());$('#storyOpts').innerHTML=story?storySetupInfo():'';
+  $('#startBtn').textContent=story?(sv?(sv.inDay?`Continue — day ${sv.day}`:`Continue — day ${sv.day}`):'Start the story'):'Start shift';$('#newStory').hidden=!sv;$('#newStory').textContent='New story';$('#newStory').classList.remove('arm');
 }
+$('#setMode').onchange=e=>{SET.mode=e.target.value;saveSet();sfx.click();renderSetup()};
+$('#newStory').onclick=()=>{const b=$('#newStory');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Erase the saved story?';sfx.click();return}$('#intro').hidden=true;unlock();sfx.chime();stNew();storyBrief()};
 $('#setLvl').onchange=e=>{SET.lvl=e.target.value;SET.kinds=DEF_KINDS[SET.lvl].slice();saveSet();sfx.click();renderSetup()};
 $('#setKinds').onchange=e=>{const k=e.target.value;SET.kinds=e.target.checked?[...new Set([...SET.kinds,k])]:SET.kinds.filter(x=>x!==k);saveSet();renderSetup()};
 $('#setVox').onchange=e=>{SET.vox=e.target.value;saveSet();syncVox()};
@@ -2500,23 +2770,25 @@ function startCap(f){
   const p=PAIRS.find(x=>x.cs==='COBRA 31');if(!p)return;const c={x:-8+rnd(-4,4),y:-2+rnd(-3,3)};
   const fi={isF:true,pair:p,x:c.x+3,y:c.y,alt:26000,gs:380,hdg:0,state:'cap',cap:c,tgt:null,trail:[],fuel:f||rnd(70,95),sup:false,booms:new Set()};p.state='busy';S.fighters.push(fi);return fi;
 }
-function newShift(){
+function newShift(cfg){
   S.tut=null;tutClear();
-  S.ac=[];S.fighters=[];S.missiles=[];S.fx=[];S.events=[];S.inc=null;S.incN=0;S.shiftSaved=false;S.lastKinds=[];S.score=0;S.results=[];S.sel=null;S.t=SET.start*3600;S.level=SET.lvl;
+  Object.assign(G,cfg||{lvl:SET.lvl,kinds:SET.kinds.slice(),wx:SET.wx,start:SET.start,story:null});
+  S.ac=[];S.fighters=[];S.missiles=[];S.fx=[];S.events=[];S.inc=null;S.incN=0;S.shiftSaved=false;S.lastKinds=[];S.score=0;S.results=[];S.sel=null;S.t=Math.round(G.start*3600);S.level=G.lvl;
   setupPairs();endCall('silent');S.cam=null;$('#cam').hidden=true;
-  S.trust=70;S.trustLog=[];S.relieved=false;S.bern1=S.bern2=S.nightNews=false;S.card=null;$('#opsCard').hidden=true;$('#newsT').hidden=true;S.nextCard=S.t+rnd(150,260);setupWeather();trustUI();
+  S.trust=G.story?G.story.trust:70;S.trustLog=[];S.relieved=false;S.bern1=S.bern2=S.nightNews=false;S.card=null;$('#opsCard').hidden=true;$('#newsT').hidden=true;S.nextCard=S.t+rnd(150,260);setupWeather();trustUI();
   const n=Math.min(34,trafficCap()-4);for(let i=0;i<n;i++)spawn(true);
-  if(SET.lvl==='war')startCap();
-  S.nextInc=S.t+rnd(...LEVELS[SET.lvl].first);S.nextSpawn=S.t+5;S.nextAmb=S.t+rnd(40,90);S.modal=false;S.run=true;
-  $('#lvlTag').textContent=LEVELS[SET.lvl].tag;$('#lvlTag').className=SET.lvl==='war'?'war':'';
-  $('#score').textContent='0';$('#incCount').textContent='0';$('#mission').hidden=true;$('#comms').innerHTML='';
-  log('ops','Operations',SET.lvl==='war'?'Shift started at threat level “brink of war”. VIPER 21 at 5-minute readiness in Payerne, VIPER 23 at Emmen, COBRA 31 on combat air patrol. Ground air defence reinforced at Payerne, Emmen and Meiringen. Several airlines are avoiding Swiss airspace.':SET.lvl==='real'?'Shift started. A quiet day is forecast. VIPER 21 on 15-minute alert at Payerne, VIPER 23 on standby at Emmen.':'Shift started. VIPER 21 on 15-minute alert at Payerne, VIPER 23 on standby at Emmen.',true);
+  if(G.lvl==='war'&&!G.story)startCap();
+  S.nextInc=S.t+rnd(...LEVELS[G.lvl].first);S.nextSpawn=S.t+5;S.nextAmb=S.t+rnd(40,90);S.modal=false;S.run=true;
+  $('#lvlTag').textContent=LEVELS[G.lvl].tag;$('#lvlTag').className=G.lvl==='war'?'war':'';
+  $('#score').textContent='0';$('#incCount').textContent='0';$('#mission').hidden=true;$('#comms').innerHTML='';$('#endShift').textContent=G.story?'End day':'End shift';
+  if(G.story)log('ops','Operations',`Day ${G.story.day} — shift started. ${stForces()}`,true);else log('ops','Operations',G.lvl==='war'?'Shift started at threat level “brink of war”. VIPER 21 at 5-minute readiness in Payerne, VIPER 23 at Emmen, COBRA 31 on combat air patrol. Ground air defence reinforced at Payerne, Emmen and Meiringen. Several airlines are avoiding Swiss airspace.':SET.lvl==='real'?'Shift started. A quiet day is forecast. VIPER 21 on 15-minute alert at Payerne, VIPER 23 on standby at Emmen.':'Shift started. VIPER 21 on 15-minute alert at Payerne, VIPER 23 on standby at Emmen.',true);
   select(null);sndState();
-  if(SET.lvl==='war')later(4,()=>speak('All stations, Operations. Threat level brink of war. Weapons free only on my order. Stay sharp.','aoc'));
+  if(G.lvl==='war'&&!G.story)later(4,()=>speak('All stations, Operations. Threat level brink of war. Weapons free only on my order. Stay sharp.','aoc'));
 }
 setupPairs();
 for(let i=0;i<34;i++)spawn(true);
-$('#startBtn').onclick=()=>{if(!SET.kinds.some(k=>k!=='live'&&k!=='req'))return;$('#intro').hidden=true;unlock();sfx.chime();newShift()};
+$('#startBtn').onclick=()=>{if(SET.mode==='story'){$('#intro').hidden=true;unlock();sfx.chime();if(!ST)ST=stLoad();if(!ST)stNew();storyBrief();return}
+  if(!SET.kinds.some(k=>k!=='live'&&k!=='req'))return;$('#intro').hidden=true;unlock();sfx.chime();newShift()};
 
 }
 </script>
