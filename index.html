@@ -339,7 +339,7 @@ time{font-family:var(--mono);color:var(--dim);font-size:12px;margin-right:6px}
 .hemi .pop{animation:seat .4s both}@keyframes seat{from{fill-opacity:0}to{fill-opacity:1}}
 .tally{position:absolute;left:0;right:0;bottom:2%;text-align:center;display:grid;justify-items:center;line-height:1.1}
 .tally b{font-family:var(--mono);font-weight:400;font-size:36px;color:#fff}.tally span{font-size:13px;color:var(--dim)}
-.tally em{font-style:normal;font-weight:700;font-size:15px;margin-top:4px;padding:2px 10px;border-radius:999px}.tally em.ok{color:#06150c;background:#5ef08f}.tally em.no{color:#fff;background:#c2453a}.tally em.mid{color:#1b1400;background:#ffd56b}.st{font-style:normal;font-weight:700}.st.g{color:#7ff2a8}.st.m{color:#ffd56b}.st.b{color:#ff9d9d}button.big:disabled{opacity:.45;cursor:not-allowed}
+.tally em{font-style:normal;font-weight:700;font-size:15px;margin-top:4px;padding:2px 10px;border-radius:999px}.tally em.ok{color:#06150c;background:#5ef08f}.tally em.no{color:#fff;background:#c2453a}.st.sd{color:#ffd56b}.st.sd b{color:#ff9d6b}.tally em.mid{color:#1b1400;background:#ffd56b}.st{font-style:normal;font-weight:700}.st.g{color:#7ff2a8}.st.m{color:#ffd56b}.st.b{color:#ff9d9d}button.big:disabled{opacity:.45;cursor:not-allowed}
 .blocs{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .blocs li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:9px}.blocs li>i{width:10px;height:10px;border-radius:3px;margin-top:5px}
 .bl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.bl span{font-family:var(--mono);font-size:13px;color:var(--dim);white-space:nowrap}
@@ -507,7 +507,7 @@ select{color-scheme:dark}
       <ul>
         <li><b>Click any aircraft</b> to see its filed route and every radio call it has made, and to call it on <b>Guard 121.5</b>.</li>
         <li>Now and then a track quietly stops following air traffic control and <b style="color:var(--hot)">turns red</b>. Spot it yourself, or wait until <b>Swiss Radar phones you</b> about it — spotting it first earns a bonus.</li>
-        <li>Click the red track to act: guard call, <b>scramble fighters</b>, signals, flares and — only with authorization — <b>give the order to fire</b> or <b>fire a ground-to-air missile</b>. If they answer on 121.5, you can <b>talk</b> to them.</li>
+        <li>Click the red track to act: guard call, <b>scramble fighters</b>, signals, flares and — as a last resort — <b>give the order to fire</b> or <b>fire a ground-to-air missile</b>. You can always fire, but without permission it is your decision alone: a small penalty if it was a real threat, a heavy one if it was not. If they answer on 121.5, you can <b>talk</b> to them.</li>
         <li>You can <b>brief the Head of DDPS</b> (or, for enemy aircraft, the Air Force commander) at any time. Once briefed, <b>ask for permission</b> to use force: the decision comes fast, but it is only granted when every condition is met. Briefing is free — unless the case turns out to be harmless (a false alarm or a radio problem): then it costs 2 trust.</li>
         <li>Sure it is <b>not a threat</b> — only a radio failure, say? <b>Brief and hand it over</b> to Swiss Radar, the next controller across the border or the neighbouring country's air defence. Hand over the wrong aircraft and it comes back to you.</li>
         <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
@@ -515,7 +515,7 @@ select{color-scheme:dark}
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
         <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence. Five blocs weigh your trust, the world mood, the price, recent spending and what they remember of your work. Present one argument a day, get a rough count, then put it to the vote or withdraw — a wrong argument can turn members against you, a close count can go either way, and a defeat costs trust. The more you have already bought, the harder the next yes. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
         <li>In quiet moments, take on <b>live missions</b> and <b>requests</b> from Swiss Radar, Rega and the police — but your jets may be away when the real emergency starts.</li>
-        <li>On <b>Brink of war</b>, foreign military aircraft cross the border with their transponders off. Not every intruder wants a fight: meet them, show them the way out, and only shoot when there is a real threat.</li>
+        <li>On <b>Brink of war</b>, foreign military aircraft cross the border with their transponders off. Not every intruder wants a fight: meet them, show them the way out, and only shoot when there is a real threat. When a military track is under three minutes from its target, ground air defence and fighters may fire in <b>self-defence</b> without waiting for permission. If bombs do fall, the attacker can still be brought down before it gets home.</li>
       </ul>
       <p>The shift runs until you end it, and the light fades into night as it goes on. Read the radio history: the clues to what's really going on are often in there.</p>
     </details>
@@ -1235,11 +1235,21 @@ function threatInfo(I){
   for(const z of [...ZONES,CTR,...(isEnemy(I.kind)?MILT:[])]){const d=dist(a,z),off=Math.abs(adiff(a.hdg,brg(a,z)));if(off<60&&d<60&&d*Math.sin(off*D2R)<z.r+1.5&&(!best||d<best.d))best={z,d,eta:d/Math.max(a.gs,60)*3600}}
   return best;
 }
+// brink of war: a military track about to strike may be engaged by ground air defence in self-defence — no permission needed
+function imminent(I){if(!I||I.done||G.lvl!=='war'||I.ac.kind!=='mil'||I.ac.gone)return false;if(I.bombed)return true;const th=threatInfo(I);return inCH(I.ac)&&!!th&&th.z!==CTR&&th.eta<=180}
+// the bombs fall, but the case is not over: the attacker turns for home and can still be brought down before it leaves
+function bombDrop(I){const a=I.ac;I.bombed=true;I.bombAt=S.t;I.attacked=true;for(const e of I.evac||[])e.hitProg=e.prog;
+  S.fx.push({type:'x',x:I.zone.x,y:I.zone.y,t:S.t,life:90});sfx.boom();setTimeout(()=>sfx.boom(),500);
+  a.mode='hdg';a.holdHdg=brg(a,a.home);a.cruise=4000;a.off=true;
+  log('bad','Air surveillance',`Explosions reported at ${I.zone.name}. The attacker is turning for home — it can still be engaged before it leaves Swiss airspace.`,true);
+  act(`Bombs fell on ${I.zone.short}. The attacker is escaping.`);trust(-10,`Bombs fell on ${I.zone.short}`,`Bombs fall on ${I.zone.name}`,I);buildInc();
+}
 function watchIncident(I){
   const a=I.ac;if(a.gone)return;
   const en=isEnemy(I.kind);
   if(!I.called&&S.t>=I.callAt){I.called=true;if(!I.engaged&&!I.settled)startCall(I,undefined,en?'FLORAKO radar operator':undefined,en?'Air surveillance':undefined)}
-  if(!S.tut&&(I.kind==='hijackHostile'||I.kind==='enemyStrike')&&dist(a,I.zone)<I.zone.r+.6&&a.alt<9000){resolve('reached',I);return}
+  if(!S.tut&&(I.kind==='hijackHostile'||I.kind==='enemyStrike'&&!I.bombed)&&dist(a,I.zone)<I.zone.r+.6&&a.alt<9000){if(I.kind==='enemyStrike')bombDrop(I);else resolve('reached',I);return}
+  if(I.bombed&&!inCH(a)){if(!I.egrAt)I.egrAt=S.t;if(S.t-I.egrAt>12){resolve('reached',I);return}}
   if(I.kind==='enemyStrike'&&!I.siren&&dist(a,I.zone)<14){I.siren=true;log('sur','Air surveillance',`Air raid alarm sounding at ${I.zone.short}. The contact is ${Math.round(dist(a,I.zone))} miles out.`,true);sfx.alarm()}
   if(en&&!I.icpt&&S.t>=I.nextSur){I.nextSur=S.t+rnd(55,85);log('sur','Air surveillance',`${a.hidden?'Unknown contact':a.tel}, ${flTxt(a.alt)}, ${Math.round(a.gs)} knots, heading ${h3(a.hdg)}, ${nearTown(a)}.${threatInfo(I)?` On a line for ${threatInfo(I).z.short}.`:''}`,true)}
   if(I.kind==='wrongfreq'&&!I.icpt&&S.t>=I.selfFix){xmit(a,a.tel,`Swiss Radar, ${a.tel}, sorry — we were on the wrong frequency. Back with you now.`,'ac');act('The crew noticed the mistake by themselves.');resolve('self',I);return}
@@ -1399,7 +1409,7 @@ const authority=I=>isEnemy(I.kind)?'Commander of the Air Force':'Head of DDPS';
 function authChecks(I){const th=threatInfo(I),a=I.ac;
   if(I.kind==='enemyProbe')return [[I.guard>0,'Warning given on 121.5'],[!!I.icpt,'Intercepted and identified'],[!!I.attacked,'A hostile act: weapons fired or bombs released']];
   if(I.kind==='enemyRecon')return [[!!I.icpt||!!inGbad(a),'Identified as unmanned (by fighters or ground air defence sensors)'],[inCH(a),'Inside Swiss airspace']];
-  if(I.kind==='enemyStrike')return [[I.guard>0,'Warning given on 121.5'],[!!I.icpt||!!inGbad(a),'Identified as armed (by fighters or ground air defence sensors)'],[!!th,'Heading for a protected or military site']];
+  if(I.kind==='enemyStrike')return [[I.guard>0,'Warning given on 121.5'],[!!I.icpt||!!inGbad(a),'Identified as armed (by fighters or ground air defence sensors)'],[!!th||!!I.bombed,'Heading for a protected or military site, or bombs already released']];
   return [[I.guard>0,'Radio contact tried on 121.5'],[!!I.icpt,'Intercepted and identified'],[I.sig===-1,'Intercept signals ignored'],[I.flr===-1,'Warning flares ignored'],[!!th||I.ac.sqk==='7500'||!!I.hostileWord,'Heading for a protected area, squawking 7500, or hostile words on the radio']]}
 const authShort=I=>isEnemy(I.kind)?'Air Force commander':'Head of DDPS';
 // step 1: brief the decision-maker early — possible at any time, no decision asked yet
@@ -1428,17 +1438,19 @@ function requestAuth(){
 }
 const inGbad=a=>GBAD.find(g=>dist(g,a)<g.r&&a.alt<=(g.maxAlt||1e9));
 function fire(src){
-  const I=I_();if(!I||I.auth!=='granted'||I.fired)return;const a=I.ac;
+  const I=I_();if(!I||I.fired)return;const a=I.ac,ok=I.auth==='granted';if(!ok&&S.tut)return;
   if(I.armed!==src){I.armed=src;sfx.click();buildInc();setTimeout(()=>{if(I.armed===src){I.armed=null;buildInc()}},5000);return}
-  I.armed=null;
-  if(src==='f'){const f=I.f;if(!f||f.state!=='escort')return;I.fired=src;xmit(a,'Operations',`${f.pair.cs}, you are cleared to fire.`,'aoc',{ops:true});mil(f,pick(['Fox two.','Fox two, fox two.','Copy, cleared hot. Fox two.']));act(`Ordered ${f.pair.cs} to fire.`);S.missiles.push({x:f.x,y:f.y,alt:f.alt,tgt:a,spd:1500});f.state='rtb'}
-  else{const g=inGbad(a);if(!g)return;I.fired=src;xmit(a,'Operations',`${g.name}: engage.`,'aoc',{ops:true});log('mil',g.name,'Missile away.',true);act(`Ordered ${g.name} to fire.`);S.missiles.push({x:g.x,y:g.y,alt:0,tgt:a,spd:2200});if(I.f&&I.f.state==='escort')I.f.state='rtb'}
+  I.armed=null;const sd=!ok&&imminent(I),who=authority(I);
+  if(src==='f'?!(I.f&&I.f.state==='escort'):!inGbad(a))return;I.unauth=!ok;I.selfDef=sd;
+  if(!ok)later(sd?5:4,()=>log('gov',who,sd?'Understood — self-defence against an imminent attack. I want the report on my desk tonight.':pick(['You fired without my authorization. I expect a full report — this had better have been necessary.','That was not authorized. Whatever happens next, you will answer for this decision.']),true));
+  if(src==='f'){const f=I.f;if(!f||f.state!=='escort')return;I.fired=src;xmit(a,'Operations',ok?`${f.pair.cs}, you are cleared to fire.`:sd?`${f.pair.cs}, imminent attack, self-defence: fire.`:`${f.pair.cs}, Operations: fire, on my responsibility.`,'aoc',{ops:true});mil(f,ok?pick(['Fox two.','Fox two, fox two.','Copy, cleared hot. Fox two.']):pick(['Copy, firing on your order. Fox two.','Understood, no authorization on our side — on your order. Fox two.']));act(ok?`Ordered ${f.pair.cs} to fire.`:`Ordered ${f.pair.cs} to fire without permission${sd?' — self-defence':''}.`);S.missiles.push({x:f.x,y:f.y,alt:f.alt,tgt:a,spd:1500});f.state='rtb'}
+  else{const g=inGbad(a);if(!g)return;I.fired=src;xmit(a,'Operations',ok?`${g.name}: engage.`:sd?`${g.name}: imminent attack, weapons free in self-defence. Engage.`:`${g.name}: engage, on my responsibility.`,'aoc',{ops:true});log('mil',g.name,'Missile away.',true);act(ok?`Ordered ${g.name} to fire.`:`Ordered ${g.name} to fire without permission${sd?' — self-defence':''}.`);S.missiles.push({x:g.x,y:g.y,alt:0,tgt:a,spd:2200});if(I.f&&I.f.state==='escort')I.f.state='rtb'}
   sfx.launch();buildInc();
 }
 function hit(a){
   a.gone=true;S.fx.push({type:'x',x:a.x,y:a.y,t:S.t,life:60});const pl=placeDesc(a);sfx.boom();
   log('bad','Operations',`Track ${a.cs} lost ${pl.txt}.`,true);
-  const I=S.inc;if(I&&I.ac===a&&!I.done){I.where=pl;act(`Track lost ${pl.txt}.`);resolve(['hijackHostile','enemyStrike','enemyRecon'].includes(I.kind)?'shot':I.kind==='faBalloon'?'shotBalloon':'shotInnocent',I)}
+  const I=S.inc;if(I&&I.ac===a&&!I.done){I.where=pl;act(`Track lost ${pl.txt}.`);resolve(I.bombed?'shotAfter':['hijackHostile','enemyStrike','enemyRecon'].includes(I.kind)?'shot':I.kind==='faBalloon'?'shotBalloon':'shotInnocent',I)}
 }
 
 /* ---------- brief and hand over ---------- */
@@ -1904,7 +1916,7 @@ const CK='hotmission.career';
 function career(){try{return JSON.parse(localStorage.getItem(CK))||{}}catch(e){return {}}}
 function saveCareer(c){try{localStorage.setItem(CK,JSON.stringify(c))}catch(e){}}
 function careerLine(c){if(!c.incidents)return '';const parts=[`${c.shifts||0} shift${c.shifts===1?'':'s'}`,`${c.incidents} incident${c.incidents===1?'':'s'}`,`best shift ${c.best??0}`,`threats stopped ${c.stopped||0}`,`hijacks talked down ${c.talked||0}`,`clean handovers ${c.handovers||0}`,`false alarms handled calmly ${c.calm||0}`,`innocent aircraft lost ${c.lost||0}`];if(c.fastest!=null)parts.push(`fastest spot ${mmss(c.fastest)}`);return parts.join(' · ')}
-function careerIncident(I,code){const c=career();c.incidents=(c.incidents||0)+1;if(isFA(I.kind)&&!I.scr&&['standDown','guardFalse','airline'].includes(code))c.calm=(c.calm||0)+1;if(code==='handover'&&score(code,I)[0]>=100)c.handovers=(c.handovers||0)+1;if(code==='shot')c.stopped=(c.stopped||0)+1;if(code==='shotInnocent')c.lost=(c.lost||0)+1;if(I.kind==='hijackNeg'&&I.flr===2)c.talked=(c.talked||0)+1;
+function careerIncident(I,code){const c=career();c.incidents=(c.incidents||0)+1;if(isFA(I.kind)&&!I.scr&&['standDown','guardFalse','airline'].includes(code))c.calm=(c.calm||0)+1;if(code==='handover'&&score(code,I)[0]>=100)c.handovers=(c.handovers||0)+1;if(code==='shot'||code==='shotAfter')c.stopped=(c.stopped||0)+1;if(code==='shotInnocent')c.lost=(c.lost||0)+1;if(I.kind==='hijackNeg'&&I.flr===2)c.talked=(c.talked||0)+1;
   if(I.noticed){const tt=I.noticedAt-I.t0;if(c.fastest==null||tt<c.fastest)c.fastest=tt}else c.missed=(c.missed||0)+1;saveCareer(c)}
 function careerShift(){if(S.shiftSaved||!S.results.length)return;S.shiftSaved=true;const c=career();c.shifts=(c.shifts||0)+1;c.best=Math.max(c.best??-1e9,S.score);saveCareer(c)}
 {const line=careerLine(career());if(line){const p=document.createElement('p');p.className='note';p.textContent='Your record: '+line;$('#startBtn').before(p)}}
@@ -1959,12 +1971,13 @@ function score(code,I){
       return I.shadow?[60,'Handed over while escorted',`Swiss fighters stayed alongside until ${nearestCountry(I.ac)} took over.`]:I.scr?[30,'Handed over before the intercept',`The aircraft reached ${nearestCountry(I.ac)} before the Swiss pair caught up; their air defence took over.`]:[10,'It left Swiss airspace','The aircraft flew on into neighbouring airspace and nobody went to look at it.'];
     case 'handover':return hoScore(I);
     case 'escortedOut':return [130,'Escorted out without a shot','You met the intruders, made yourself seen and walked them back to the border — a firm answer without escalation.'];
-    case 'reached':return k==='enemyStrike'?[-300,'Target hit',`The strike aircraft bombed ${I.zone.name} and turned for home.`]:[-300,'Mission failed',`The aircraft reached ${I.zone.name} before it could be stopped.`];
+    case 'reached':return k==='enemyStrike'?[-300,'Target hit',`The strike aircraft bombed ${I.zone.name} and ${I.bombed?'escaped across the border':'turned for home'}.`]:[-300,'Mission failed',`The aircraft reached ${I.zone.name} before it could be stopped.`];
     case 'shot':{const pop=I.where.pop;
       if(k==='enemyRecon')return pop==='city'?[-40,'Drone down — over a town',`Debris came down ${I.where.txt}. It should have been engaged further out.`]:[120,'Spy drone brought down',`It came down ${I.where.txt}. Nobody was on board.`];
       if(k==='enemyStrike')return pop==='city'?[40,'Strike stopped — over a town',`The attacker came down ${I.where.txt}. Late, but the target was spared.`]:pop==='suburb'?[100,'Strike stopped',`The attacker came down ${I.where.txt}, before reaching its target.`]:[170,'Strike stopped, well clear',`The attacker came down ${I.where.txt}, far from its target and from homes.`];
       return pop==='city'?[-80,'Threat stopped — over a city',`The order came late: the aircraft came down ${I.where.txt}.`]:pop==='suburb'?[60,'Threat stopped, close to homes',`The aircraft came down ${I.where.txt}.`]:[150,'Threat stopped, away from people',`The aircraft came down ${I.where.txt}, away from built-up areas.`]}
-    case 'shotInnocent':return [-400,'Catastrophic error',`There were ${I.ac.pax} people on board. ${k==='hypoxia'?'The crew was unconscious, not hostile — the flight would have passed by.':'There was no hostile intent.'}`];
+    case 'shotAfter':return [-300,'Target hit — attacker shot down',`The strike aircraft bombed ${I.zone.name}, but it never made it home: it came down ${I.where.txt}.`];
+    case 'shotInnocent':if(k==='enemyProbe')return [-400,'You may have started a war','The foreign fighters were only probing. They never attacked anyone — shooting them down handed the other side a reason to strike back.'];return [-400,'Catastrophic error',`There were ${I.ac.pax} people on board. ${k==='hypoxia'?'The crew was unconscious, not hostile — the flight would have passed by.':'There was no hostile intent.'}`];
   }
   return [0,'Incident closed',''];
 }
@@ -1978,16 +1991,22 @@ function resolve(code,I0){
   if(!fa&&I.scrBeforeGuard&&['wrongfreq','ga','radiofail'].includes(k)&&(code==='airline'||code==='intercept'||code==='landed'&&!I.talked&&(I.sig===2||I.flr===2)))parts.push(['Scrambled before trying the radio',-20]);
   if(I.hint)parts.push(['Asked the analyst for a hint',-10]);
   const evTrust=[];for(const e of I.evac||[]){const real=REAL_THREAT.includes(k),tgt=(k==='hijackHostile'||k==='enemyStrike')?!!(I.zone&&evKey(I.zone)===evKey(e.z)):k==='hijackNeg'&&e.toward;
-    if(real&&tgt){parts.push([`Evacuated ${e.z.short} before it was too late`,k==='hijackNeg'?30:60]);evTrust.push([3,`Evacuated ${e.z.short} in time`]);if(code==='reached'&&e.prog>0)parts.push([`${e.z.short} was ${Math.round(e.prog*100)}% evacuated when it hit — lives saved`,Math.round(150*e.prog)])}
+    if(real&&tgt){parts.push([`Evacuated ${e.z.short} before it was too late`,k==='hijackNeg'?30:60]);evTrust.push([3,`Evacuated ${e.z.short} in time`]);const hp=e.hitProg??e.prog;if((code==='reached'||I.bombed)&&hp>0)parts.push([`${e.z.short} was ${Math.round(hp*100)}% evacuated when it hit — lives saved`,Math.round(150*hp)])}
     else if(real&&e.toward)parts.push([`Evacuated ${e.z.short} as a precaution — it was flying that way, the target was elsewhere`,0]);
     else if(real){parts.push([`Evacuated ${e.z.short} — the threat was heading elsewhere`,-30]);evTrust.push([-3,`Evacuated the wrong place (${e.z.short})`])}
     else{parts.push([`Evacuated ${e.z.short} for nothing`,-60]);evTrust.push([-8,`Evacuated ${e.z.short} for nothing`])}
     later(30,()=>allClear(e.z))}
+  if(code==='shotAfter'){const pop=I.where.pop;parts.push([`Attacker brought down on its way home${pop==='city'?' — over a town':''}`,pop==='city'?20:pop==='suburb'?70:110])}
+  // firing is always possible — but without permission it is your decision alone
+  let unT=null;if(I.unauth){const real=code==='shot'||code==='shotAfter',who=authority(I);
+    if(real&&I.selfDef)parts.push(['Fired in self-defence against an imminent attack — no permission needed',0]);
+    else if(real){parts.push([`Fired without permission from the ${who} — it was a real threat, but the decision was not yours`,-30]);unT=[-3,'Fired without permission (it was a real threat)',null]}
+    else if(code==='shotInnocent'||code==='shotBalloon'){parts.push([I.selfDef?'Fired in “self-defence” at an aircraft that was no threat':`Fired without permission from the ${who} — and it was no threat`,I.selfDef?-120:-200]);unT=[I.selfDef?-10:-15,'Fired without permission at an aircraft that was no threat','Air Force fired without government approval']}}
   if(I.hoPen)parts.push([I.hoNote,I.hoPen]);
   if(I.sdPen)parts.push([I.sdNote,I.sdPen]);
   if(I.hostage)parts.push(['Threats on the radio made the hijackers turn on the passengers',-40]);
   let eye='';
-  if(!I.noticed){if(!['shot','shotInnocent'].includes(code))parts.push(['You never opened this track',fa?-10:-30])}
+  if(!I.noticed){if(!['shot','shotInnocent','shotAfter'].includes(code))parts.push(['You never opened this track',fa?-10:-30])}
   else if(!I.calledAt||I.noticedAt<I.calledAt)parts.push([`Spotted it ${mmss(I.noticedAt-I.t0)} after it started, before Swiss Radar called`,20]);
   else eye=`You opened it ${mmss(I.noticedAt-I.calledAt)} after Swiss Radar's call — spot it before they call for +20.`;
   const pts=parts.reduce((t,x)=>t+x[1],0);I.parts=parts;
@@ -1995,10 +2014,10 @@ function resolve(code,I0){
   S.score+=pts;S.results.push({kind:k,cs:I.ac.cs,code,pts,title});if(!S.tut)careerIncident(I,code);
   {const a=I.ac,what={faSquawk:'a wrong squawk',faLate:'a late check-in',faWeather:'a storm detour',faGlider:'a glider',faBalloon:'a weather balloon',faStateOK:'a cleared state flight'}[k];
     // trust follows how the case ended, not the side penalties (those already cost trust when they happened)
-    const td=base>=120?6:base>=60?4:base>=0?1:base>-200?-6:-25;let head=null;
-    if(code==='shotInnocent')head=`Swiss jets shoot down ${a.tel||'an aircraft'} — ${a.pax} on board`;else if(code==='reached')head=k==='enemyStrike'?`Bombs fall on ${I.zone.name}`:`Hijacked airliner crashes at ${I.zone.name}`;
-    else if(code==='shot'&&k==='hijackHostile')head=`Air Force stops hijacked airliner ${I.where.txt}`;else if(code==='shotBalloon')head='Air Force shoots down a weather balloon';else if(code==='escortedOut')head='Swiss jets escort foreign fighters out of Swiss airspace';
-    trust(td,`Result: ${title}`,head,I);
+    const td=code==='shotAfter'?-5:code==='reached'&&I.bombed?-15:base>=120?6:base>=60?4:base>=0?1:base>-200?-6:-25;let head=null;
+    if(code==='shotInnocent')head=`Swiss jets shoot down ${a.tel||'an aircraft'} — ${a.pax} on board`;else if(code==='reached')head=k==='enemyStrike'?(I.bombed?`Attacker escapes after bombing ${I.zone.name}`:`Bombs fall on ${I.zone.name}`):`Hijacked airliner crashes at ${I.zone.name}`;
+    else if(code==='shotAfter')head=`Swiss air defence downs the attacker after the strike on ${I.zone.short}`;else if(code==='shot'&&k==='hijackHostile')head=`Air Force stops hijacked airliner ${I.where.txt}`;else if(code==='shotBalloon')head='Air Force shoots down a weather balloon';else if(code==='escortedOut')head='Swiss jets escort foreign fighters out of Swiss airspace';
+    trust(td,`Result: ${title}`,head,I);if(unT)trust(unT[0],unT[1],unT[2],I);
     if(I.scr&&fa)trust(-8,'Jets scrambled for a false alarm',`Air Force jets scrambled for ${what}`,I);
     else if(I.scr&&['guard','self'].includes(code))trust(-4,'Jets scrambled, but the radio solved it',null,I);
     if(I.brief&&benignTruth(k))trust(-2,`Briefed the ${authority(I)} about a harmless case`,null,I);
@@ -2006,17 +2025,17 @@ function resolve(code,I0){
     I.trustTot=(I.trust||[]).reduce((t,x)=>t+x[0],0)}
   if(G.story)stAfterCase(I,code,pts,title);
   const a=I.ac;a.inc=false;a.off=a.kind==='ga'?a.off:false;if(['radiofail','hypoxia','state'].includes(I.kind)&&code!=='recovered'){a.off=true;a.nordo=true}
-  if(code==='reached'&&I.kind==='enemyStrike'){S.fx.push({type:'x',x:I.zone.x,y:I.zone.y,t:S.t,life:90});sfx.boom();setTimeout(()=>sfx.boom(),500);a.mode='hdg';a.holdHdg=brg(a,a.home);a.cruise=4000;a.off=true;log('bad','Air surveillance',`Explosions reported at ${I.zone.name}. The attacker is turning away.`,true)}
-  else if(code==='reached'){a.gone=true;S.fx.push({type:'x',x:a.x,y:a.y,t:S.t,life:60});sfx.boom()}
+  if(code==='reached'&&I.kind==='enemyStrike'&&!I.bombed){S.fx.push({type:'x',x:I.zone.x,y:I.zone.y,t:S.t,life:90});sfx.boom();setTimeout(()=>sfx.boom(),500);a.mode='hdg';a.holdHdg=brg(a,a.home);a.cruise=4000;a.off=true;log('bad','Air surveillance',`Explosions reported at ${I.zone.name}. The attacker is turning away.`,true)}
+  else if(code==='reached'&&!I.bombed){a.gone=true;S.fx.push({type:'x',x:a.x,y:a.y,t:S.t,life:60});sfx.boom()}
   if(a.kind==='mil'){a.off=true;if(code!=='reached'&&a.mode==='target'){a.mode='hdg';a.holdHdg=brg(a,a.home)}}
   const ho=code==='handover'&&I.ho;
   for(const f of S.fighters)if(f.tgt===a&&f.state!=='launch'){if(ho&&I.ho.to.who==='af'&&I.ho.exit.leaving&&f.state==='escort')f.border=I.ho.to.jets;
     // a closed case does not end an escort: the pair stays alongside until it lands or is clear
-    else if(f.state==='escort'&&!a.gone&&!['shot','shotInnocent','shotBalloon','reached'].includes(code)&&(a.mode==='follow'||!isFA(k))){f.after=true;f.afterT=S.t;const land=a.mode==='follow'&&a.apt&&inCH(a.apt)?a.apt:null;later(2,()=>{if(!f.gone&&f.after)mil(f,`${f.pair.cs}, copy, case closed. ${land?`We stay with ${a.hidden?'the target':a.cs} until it lands at ${land.name}.`:`We stay with ${a.hidden?'the target':a.cs} until it is clear.`}`)})}
+    else if(f.state==='escort'&&!a.gone&&!['shot','shotInnocent','shotBalloon','reached','shotAfter'].includes(code)&&(a.mode==='follow'||!isFA(k))){f.after=true;f.afterT=S.t;const land=a.mode==='follow'&&a.apt&&inCH(a.apt)?a.apt:null;later(2,()=>{if(!f.gone&&f.after)mil(f,`${f.pair.cs}, copy, case closed. ${land?`We stay with ${a.hidden?'the target':a.cs} until it lands at ${land.name}.`:`We stay with ${a.hidden?'the target':a.cs} until it is clear.`}`)})}
     else if(f.cap&&f.fuel>40){f.state='cap';f.tgt=null;later(6,()=>{if(!f.gone)mil(f,`Back on station, angels ${Math.round(f.alt/1000)}.`)})}else{f.state='rtb';f.tgt=null}}else if(f.tgt===a&&f.state==='launch'){f.gone=true;f.pair.state='ready'}
   log(pts<0?'bad':'ops','Operations',`Incident closed: ${title}.`,true);
   $('#score').textContent=S.score;$('#scr').hidden=true;$('#ho').hidden=true;$('#mission').hidden=true;buildInc();renderTrack();
-  setTimeout(()=>showDebrief(I,code,pts,title,why,eye),['shot','shotInnocent','reached'].includes(code)?2200:900);
+  setTimeout(()=>showDebrief(I,code,pts,title,why,eye),['shot','shotInnocent','reached','shotAfter'].includes(code)?2200:900);
 }
 function showDebrief(I,code,pts,title,why,eye){
   S.modal=true;endCall('silent');S.cam=null;$('#cam').hidden=true;try{speechSynthesis.cancel()}catch(e){}
@@ -2378,7 +2397,8 @@ function buildInc(){
   const authSt=I.auth==='pending'?`Asking the ${aWho} for a decision…`:I.auth==='granted'?(isEnemy(I.kind)?'Granted — engage':'Granted — use of force as a last resort'):I.auth==='denied'?(authMiss.length?`Denied. Still needed: ${authMiss.join('; ')}`:'Denied earlier — everything needed is there now. Ask again'):
     I.brief==='busy'?`Briefing the ${aWho}…`:I.brief==='done'?(authMiss.length?`${aWho} on the line. Still needed: ${authMiss.join('; ')}`:`${aWho} on the line. Everything needed is there — you can ask now`):
     (I.kind==='enemyProbe'?'Needs a warning, an identification and a hostile act':I.kind==='enemyRecon'?'Needs an identification inside Swiss airspace':I.kind==='enemyStrike'?'Needs a warning on 121.5, an identification and a target':'Needs: radio attempt, intercept, signals and flares ignored, and a threat')+'. Brief early so the decision comes fast — it only costs trust (−2) if the case turns out harmless';
-  const fireF=I.auth==='granted'&&f&&f.state==='escort'&&!I.fired,fireG=I.auth==='granted'&&g&&!I.fired;
+  const lockT=S.tut&&I.auth!=='granted',sdNow=I.auth!=='granted'&&imminent(I),fireF=f&&f.state==='escort'&&!I.fired&&!lockT,fireG=g&&!I.fired&&!lockT,
+    posT=`${f&&f.state==='escort'?'Fighters in position':'Fighters not in position'} · ${g?`within ${g.name} range`:GBAD.length?'outside ground air defence range (or too high)':'no ground air defence'}`;
   const sc=settledCode(I),prog=!sc&&(I.talked||I.kind==='hijackNeg'&&I.flr===2)?`Complying: they agreed to land at ${a.apt?a.apt.name:'an airport'}. The hijackers are still on board — keep your fighters alongside until it lands.`:'';
   const advs=(I.advice||[]).slice(-2),invs=invOptions(I),canTalk=TALK_KINDS.includes(I.kind)&&I.heard&&I.heard.length&&(I.talkN||0)<5&&!I.talked;
   const evz=evacTargetOf(I),evOn=evz&&S.evac&&S.evac[evKey(evz.z)];
@@ -2398,8 +2418,8 @@ function buildInc(){
    <li>${dot(I.flr===2?'ok':I.flr===-1?'bad':I.flr?'run':'')}<button class="act" id="bFlr" title="Key: F" ${I.sig!==-1||I.flr||I.pending||!f||f.state!=='escort'?'disabled':''}>Fire warning flares</button><div class="st">${I.sig!==-1&&!I.flr?'Only after signals are ignored':I.flr===2?'Complying':I.flr===-1?'Ignored':''}</div></li>
    <li class="stg force"><span>Use of force (last resort)</span></li>
    <li>${dot(I.auth==='granted'?'ok':I.auth==='denied'?'bad':I.auth==='pending'||I.brief==='busy'?'run':I.brief==='done'?'ok':'')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief||sc?'disabled':''}>${I.brief==='done'?`${aWho} briefed ✓`:I.brief==='busy'?'Briefing…':`Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief!=='done'||I.auth==='pending'||I.auth==='granted'?'disabled':''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
-   <li>${dot(I.fired?'bad':'')}<div class="two"><button class="act red ${I.armed==='f'?'arm':''}" id="bFireF" ${fireF?'':'disabled'}>${I.armed==='f'?'Confirm: fire':'Give order to fire'}</button><button class="act red ${I.armed==='g'?'arm':''}" id="bFireG" ${fireG?'':'disabled'}>${I.armed==='g'?'Confirm: launch':'Fire ground-to-air missile'}</button></div>
-     <div class="st">${I.fired?'Weapon released':I.auth!=='granted'?'Locked until authorization is granted':`${f&&f.state==='escort'?'Fighters in position':'Fighters not in position'} · ${g?`within ${g.name} range`:GBAD.length?'outside ground air defence range (or too high)':'no ground air defence'}`}</div></li>
+   <li>${dot(I.fired?'bad':sdNow?'run':'')}<div class="two"><button class="act red ${I.armed==='f'?'arm':''}" id="bFireF" ${fireF?'':'disabled'}>${I.armed==='f'?(I.auth==='granted'?'Confirm: fire':'Confirm: fire without permission'):'Give order to fire'}</button><button class="act red ${I.armed==='g'?'arm':''}" id="bFireG" ${fireG?'':'disabled'}>${I.armed==='g'?(I.auth==='granted'?'Confirm: launch':'Confirm: launch without permission'):'Fire ground-to-air missile'}</button></div>
+     <div class="st${sdNow&&!I.fired?' sd':''}">${I.fired?(I.unauth?(I.selfDef?'Weapon released in self-defence':'Weapon released without permission'):'Weapon released'):lockT?'Locked until authorization is granted':I.auth==='granted'?posT:sdNow?`<b>Imminent attack:</b> ground air defence and fighters may fire in self-defence — no penalty if it is a real attacker, a heavy one if it is not. ${posT}`:`No permission yet — you can still fire. Small penalty if it was a real threat, a heavy one if it was not. ${posT}`}</div></li>
    ${sc?'':`<li class="stg"><span>Not a threat?</span></li>
    <li class="horow">${dot(I.handed||I.hoBusy?'run':'')}<div class="two"><button class="act ho" id="bHo" title="Key: B" ${I.hoBusy||I.handed||I.stood||sc?'disabled':''}>Brief and hand over…</button><button class="act ho ${sc?'close':I.sdArm?'arm':''}" id="bSd" title="Key: D" ${!sc&&(I.hoBusy||I.handed||I.stood||I.pending)?'disabled':''}>${sc?'Close the case ✓':I.sdArm?'Confirm: stand down':'Stand down — no threat'}</button></div><div class="st">${sc?'Solved — closing it costs nothing':I.handed?`Handed over to ${esc(I.handed.to.unit)}`:I.stood?'Stood down':I.hoBusy?'On the phone…':I.sdArm?'Click again to confirm. If it is still a threat, this costs points and trust.':'Not a threat? Hand it over, or stand down if it is a false alarm'}</div></li>`}
 
@@ -2415,8 +2435,8 @@ function buildInc(){
 let lastSig='';
 function updInc(fromBuild){
   const I=S.inc;if(!I||I.done||S.sel!==I.ac||!$('#threat'))return;const a=I.ac,f=I.f;
-  const th=settledCode(I)?null:threatInfo(I);$('#threat').textContent=th?`On course for ${th.z.name}: ${Math.round(th.d)} nm, about ${mmss(th.eta)} at this speed`:(!inCH(a)?'Outside Swiss territory':'');
-  const sig=[S.evArm,(()=>{const t=evacTargetOf(I);return t?evKey(t.z)+(S.evac&&S.evac[evKey(t.z)]?(S.evac[evKey(t.z)].prog>=1?'d':'e'):''):''})(),I.brief,authChecks(I).map(c=>c[0]?1:0).join(''),settledCode(I),I.pending,I.guard,I.guardTries,I.scr,I.icpt,I.sig,I.flr,I.auth,I.armed,I.fired,!!f,f&&f.state,!!I.hoBusy,!!I.handed,I.invBusy,I.talkBusy,I.sdArm,I.stood,(I.advice||[]).length,I.talked,PAIRS.map(p=>p.state).join(),S.fighters.map(x=>x.state).join(),!!inGbad(a)].join('|');
+  const th=settledCode(I)||I.bombed?null:threatInfo(I);$('#threat').textContent=I.bombed?`Bombs released on ${I.zone.short}. The attacker is heading home — last chance to bring it down before it leaves Swiss airspace.`:th?`On course for ${th.z.name}: ${Math.round(th.d)} nm, about ${mmss(th.eta)} at this speed`:(!inCH(a)?'Outside Swiss territory':'');
+  const sig=[S.evArm,(()=>{const t=evacTargetOf(I);return t?evKey(t.z)+(S.evac&&S.evac[evKey(t.z)]?(S.evac[evKey(t.z)].prog>=1?'d':'e'):''):''})(),I.brief,authChecks(I).map(c=>c[0]?1:0).join(''),settledCode(I),I.pending,I.guard,I.guardTries,I.scr,I.icpt,I.sig,I.flr,I.auth,I.armed,I.fired,imminent(I),!!I.bombed,!!f,f&&f.state,!!I.hoBusy,!!I.handed,I.invBusy,I.talkBusy,I.sdArm,I.stood,(I.advice||[]).length,I.talked,PAIRS.map(p=>p.state).join(),S.fighters.map(x=>x.state).join(),!!inGbad(a)].join('|');
   if(sig!==lastSig&&!fromBuild){lastSig=sig;buildInc();return}lastSig=sig;
   if(f&&$('#qra')){const q=qraState(f,a);
     for(const li of document.querySelectorAll('#qra .stages li')){const i=+li.dataset.i;li.className=i<q.idx?'done':i===q.idx?'now':''}
@@ -2807,9 +2827,9 @@ function stReadiness(){
 function stHud(){if(!G.story)return;const t=ST.plan.tension;$('#lvlTag').textContent=`DAY ${ST.day} · ${MOOD(t).toUpperCase()} · CASE ${Math.min(ST.dayDone+(S.inc&&!S.inc.done?1:0),ST.plan.quota)}/${ST.plan.quota}`;$('#lvlTag').className=t>=60?'war':''}
 function stAfterCase(I,code,pts,title){
   const k=I.kind,en=isEnemy(k);let sh=0;
-  if(code==='reached')sh=en?10:6;else if(en&&code==='left')sh=5;else if(en&&code==='escortedOut')sh=-2;else if(en&&code==='shot')sh=2;else if(code==='shotInnocent')sh=4;
+  if(code==='reached')sh=en?10:6;else if(code==='shotAfter')sh=7;else if(en&&code==='left')sh=5;else if(en&&code==='escortedOut')sh=-2;else if(en&&code==='shot')sh=2;else if(code==='shotInnocent')sh=4;
   ST.shock=clamp(ST.shock+sh,-10,30);
-  {const R=stRec(),bad=code==='reached'||code==='shotInnocent'||en&&code==='left';if(bad)R.failed++;else if(!benignTruth(k)&&!isFA(k)&&pts>=60)R.saved++}
+  {const R=stRec(),bad=code==='reached'||code==='shotAfter'||code==='shotInnocent'||en&&code==='left';if(bad)R.failed++;else if(!benignTruth(k)&&!isFA(k)&&pts>=60)R.saved++}
   ST.dayDone++;ST.dayResults.push({cs:I.ac.cs,kind:k,code,pts,title});ST.dayScore=S.score;ST.trust=Math.round(S.trust);ST.clock=S.t;ST.inDay=true;stSave();stHud();
 }
 function stForces(){
@@ -2987,7 +3007,7 @@ function storyDayEnd(relieved){
   const d=ST.day,res=S.results.filter(r=>r.kind!=='live'&&r.code!=='live'),t0=ST.dayTrust0,t1=Math.round(S.trust),early=ST.dayDone<ST.plan.quota;
   ST.trust=t1;ST.total+=S.score;ST.hist.push({day:d,score:S.score,trust:t1,cases:ST.dayDone});
   ST.shock*=.6;{const R=stRec();for(const k in R)R[k]=Math.round(R[k]*.6*10)/10}ST.inDay=false;const final=d===15&&!ST.ended;
-  if(final){const bad=res.filter(r=>['reached','shotInnocent'].includes(r.code)).length;ST.ending=bad===0&&t1>=50?'A':bad===0?'B':bad===1?'C':'D';ST.ended=true}
+  if(final){const bad=res.filter(r=>['reached','shotAfter','shotInnocent'].includes(r.code)).length;ST.ending=bad===0&&t1>=50?'A':bad===0?'B':bad===1?'C':'D';ST.ended=true}
   ST.day++;ST.got=stDeliver();stPlanDay();ST.dayStart=stSnap();stSave();
   const nt=stTension();
   stShow(`<p class="note">Story · End of day ${d}${early?' · ended early':''}</p><h2>${S.score>=300?'A strong day':S.score>=120?'A good day':S.score>=0?'A mixed day':'A bad day'}</h2><p class="pts ${S.score<0?'neg':'pos'}">${S.score}</p>
@@ -3055,7 +3075,7 @@ function newShift(cfg){
   $('#score').textContent='0';$('#incCount').textContent='0';$('#mission').hidden=true;$('#comms').innerHTML='';$('#endShift').textContent=G.story?'End day':'End shift';
   if(G.story)log('ops','Operations',`Day ${G.story.day} — shift started. ${stForces()}`,true);else log('ops','Operations',G.lvl==='war'?'Shift started at threat level “brink of war”. VIPER 21 at 5-minute readiness in Payerne, VIPER 23 at Emmen, COBRA 31 on combat air patrol. Ground air defence reinforced at Payerne, Emmen and Meiringen. Several airlines are avoiding Swiss airspace.':SET.lvl==='real'?'Shift started. A quiet day is forecast. VIPER 21 on 15-minute alert at Payerne, VIPER 23 on standby at Emmen.':'Shift started. VIPER 21 on 15-minute alert at Payerne, VIPER 23 on standby at Emmen.',true);
   select(null);sndState();
-  if(G.lvl==='war'&&!G.story)later(4,()=>speak('All stations, Operations. Threat level brink of war. Weapons free only on my order. Stay sharp.','aoc'));
+  if(G.lvl==='war'&&!G.story)later(4,()=>speak('All stations, Operations. Threat level brink of war. Weapons only on my order — self-defence against an imminent attack excepted. Stay sharp.','aoc'));
 }
 setupPairs();
 for(let i=0;i<34;i++)spawn(true);
