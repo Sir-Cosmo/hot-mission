@@ -1,7 +1,36 @@
 /* parliament cards: outlook and button each get their own line */
-select{color-scheme:dark}
-.item select{background:#0b1c14;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:0 10px;font:inherit;font-size:15px}
-.item .ask{margin-top:auto;display:grid;gap:7px}
-.item .outlook{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
-.item .ask .act{width:100%;text-align:center}
-.item .why{margin-top:auto;font-size:13px;color:var(--dim);font-style:italic}
+select {
+  color-scheme: dark;
+}
+.item select {
+  background: #0b1c14;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 15px;
+}
+.item .ask {
+  margin-top: auto;
+  display: grid;
+  gap: 7px;
+}
+.item .outlook {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.item .ask .act {
+  width: 100%;
+  text-align: center;
+}
+.item .why {
+  margin-top: auto;
+  font-size: 13px;
+  color: var(--dim);
+  font-style: italic;
+}

@@ -44,7 +44,7 @@ const INIT = `(()=>{
 
 export async function prepare(browser, viewport = { width: 1440, height: 900 }) {
   const page = await browser.newPage({ viewport });
-  await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await page.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await page.addInitScript(INIT);
   return page;
 }

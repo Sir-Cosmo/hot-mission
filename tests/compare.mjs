@@ -29,12 +29,22 @@ function withHooks(html) {
 
 const out = join(ROOT, 'dist', 'compare');
 mkdirSync(out, { recursive: true });
-const before = join(out, 'before.html'), after = join(out, 'after.html');
-writeFileSync(before, withHooks(execFileSync('git', ['show', `${ref}:index.html`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })));
+const before = join(out, 'before.html'),
+  after = join(out, 'after.html');
+writeFileSync(
+  before,
+  withHooks(execFileSync('git', ['show', `${ref}:index.html`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })),
+);
 writeFileSync(after, withHooks(build()));
 
 // a small seeded random generator for the bot (the page gets its own, see browser.mjs)
-const prng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const prng = seed => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 
 // what the bot looks at after each step; positions are rounded so the record stays readable
 const SNAPSHOT = `(()=>{const S=HM.S,r=v=>Math.round(v*100)/100,I=S.inc;
@@ -60,16 +70,21 @@ async function play(file, scenario) {
   const page = await prepare(browser, { width: 1440, height: 900 });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto(pathToFileURL(file).href);await page.evaluate('window.__dbgOn=window.__dbg='+!!process.env.DBG);
+  await page.goto(pathToFileURL(file).href);
+  await page.evaluate('window.__dbgOn=window.__dbg=' + !!process.env.DBG);
   await advance(page, 500);
   const rand = prng(scenario.seed);
   const rec = [];
-  const step = async label => { rec.push({ label, ...(await page.evaluate(SNAPSHOT)) }); };
+  const step = async label => {
+    rec.push({ label, ...(await page.evaluate(SNAPSHOT)) });
+  };
   const clickSome = async () => {
     const n = await page.evaluate(`${BUTTONS}.length`);
     if (!n) return null;
     const i = Math.floor(rand() * n);
-    return page.evaluate(`(()=>{const b=${BUTTONS}[${i}];const t=b.textContent.trim().slice(0,40);b.click();return t})()`);
+    return page.evaluate(
+      `(()=>{const b=${BUTTONS}[${i}];const t=b.textContent.trim().slice(0,40);b.click();return t})()`,
+    );
   };
   await scenario.run({ page, rand, step, clickSome });
   await browser.close();
@@ -77,7 +92,8 @@ async function play(file, scenario) {
 }
 
 const freePlay = (lvl, seed) => ({
-  name: `free play, ${lvl}`, seed,
+  name: `free play, ${lvl}`,
+  seed,
   async run({ page, rand, step, clickSome }) {
     await page.click(`.lvl:has(input[value=${lvl}])`);
     await page.click('#startBtn');
@@ -87,7 +103,7 @@ const freePlay = (lvl, seed) => ({
       await page.evaluate('HM.S.trust=Math.max(HM.S.trust,40)');
       await page.evaluate('HM.ff(12)');
       await page.evaluate('(()=>{const I=HM.S.inc;if(I&&!I.done&&HM.S.sel!==I.ac&&!I.ac.gone)HM.select(I.ac)})()');
-      if (rand() < .08) await page.evaluate('HM.S.inc&&!HM.S.inc.done&&HM.doScramble()');
+      if (rand() < 0.08) await page.evaluate('HM.S.inc&&!HM.S.inc.done&&HM.doScramble()');
       const clicked = await clickSome();
       await advance(page, 400);
       await step(`${i}: ${clicked}`);
@@ -101,14 +117,19 @@ const scenarios = [
   freePlay('tense', 22),
   freePlay('war', 33),
   {
-    name: 'story mode', seed: 44,
+    name: 'story mode',
+    seed: 44,
     async run({ page, rand, step, clickSome }) {
       await page.click('.lvl:has(input[value=story])');
       await page.click('#startBtn');
       await advance(page, 500);
       const visited = new Set();
-      const has = id => page.evaluate(`(()=>{const b=document.querySelector('#deb:not([hidden]) #${id}');return !!b&&!b.disabled})()`);
-      const press = async id => { await page.evaluate(`document.querySelector('#${id}').click()`); return id; };
+      const has = id =>
+        page.evaluate(`(()=>{const b=document.querySelector('#deb:not([hidden]) #${id}');return !!b&&!b.disabled})()`);
+      const press = async id => {
+        await page.evaluate(`document.querySelector('#${id}').click()`);
+        return id;
+      };
       for (let i = 0; i < 320; i++) {
         let did = null;
         const day = await page.evaluate('HM.ST&&HM.ST.day');
@@ -116,19 +137,36 @@ const scenarios = [
           await page.evaluate('HM.ff(20)');
           await page.evaluate('(()=>{const I=HM.S.inc;if(I&&!I.done&&HM.S.sel!==I.ac&&!I.ac.gone)HM.select(I.ac)})()');
           did = await clickSome();
-        } else if (await has('billVote')) did = await press(rand() < .75 ? 'billVote' : 'billWd');
-        else if (await page.evaluate('!!document.querySelector("#deb:not([hidden]) .args input")') && !(await has('billPresent'))) {
+        } else if (await has('billVote')) did = await press(rand() < 0.75 ? 'billVote' : 'billWd');
+        else if (
+          (await page.evaluate('!!document.querySelector("#deb:not([hidden]) .args input")')) &&
+          !(await has('billPresent'))
+        ) {
           const n = await page.evaluate('document.querySelectorAll(".args input").length');
-          did = await page.evaluate(`(()=>{const x=document.querySelectorAll('.args input')[${Math.floor(rand() * n)}];x.click();return 'arg '+x.value})()`);
+          did = await page.evaluate(
+            `(()=>{const x=document.querySelectorAll('.args input')[${Math.floor(rand() * n)}];x.click();return 'arg '+x.value})()`,
+          );
         } else if (await has('billPresent')) did = await press('billPresent');
-        else if (!visited.has(day) && await has('stParl')) { visited.add(day); did = await press('stParl'); }
-        else if (await page.evaluate('!!document.querySelector("#deb:not([hidden]) [data-bill]")') && !(await page.evaluate('!!(HM.ST.debate&&HM.ST.debate.day===HM.ST.day)'))) {
+        else if (!visited.has(day) && (await has('stParl'))) {
+          visited.add(day);
+          did = await press('stParl');
+        } else if (
+          (await page.evaluate('!!document.querySelector("#deb:not([hidden]) [data-bill]")')) &&
+          !(await page.evaluate('!!(HM.ST.debate&&HM.ST.debate.day===HM.ST.day)'))
+        ) {
           const n = await page.evaluate('[...document.querySelectorAll("[data-bill]")].filter(b=>!b.disabled).length');
-          if (n) did = await page.evaluate(`(()=>{const b=[...document.querySelectorAll('[data-bill]')].filter(b=>!b.disabled)[${Math.floor(rand() * n)}];b.click();return 'bill '+b.dataset.bill})()`);
+          if (n)
+            did = await page.evaluate(
+              `(()=>{const b=[...document.querySelectorAll('[data-bill]')].filter(b=>!b.disabled)[${Math.floor(rand() * n)}];b.click();return 'bill '+b.dataset.bill})()`,
+            );
           else did = await press('billBack');
         } else {
           // anything else: move the story on (brief, debrief, end of day, ending)
-          for (const id of ['billParl', 'billBack', 'stBack', 'stGo', 'debGo', 'stNext', 'stMore', 'stRetry', 'keep']) if (await has(id)) { did = await press(id); break; }
+          for (const id of ['billParl', 'billBack', 'stBack', 'stGo', 'debGo', 'stNext', 'stMore', 'stRetry', 'keep'])
+            if (await has(id)) {
+              did = await press(id);
+              break;
+            }
         }
         await advance(page, 500);
         await step(`${i} day ${day}: ${did}`);
@@ -136,16 +174,19 @@ const scenarios = [
     },
   },
   {
-    name: 'tutorial', seed: 55,
+    name: 'tutorial',
+    seed: 55,
     async run({ page, step }) {
       await page.click('#tutBtn');
       await advance(page, 500);
       for (let i = 0; i < 160; i++) {
         // do what the coach asks: press the highlighted button, or the coach's own button
-        const did = await page.evaluate(`(()=>{const hi=document.querySelector('.tutHi');if(hi&&hi.tagName==='BUTTON'&&!hi.disabled){hi.click();return 'hi:'+hi.textContent.trim().slice(0,30)}
+        const did =
+          await page.evaluate(`(()=>{const hi=document.querySelector('.tutHi');if(hi&&hi.tagName==='BUTTON'&&!hi.disabled){hi.click();return 'hi:'+hi.textContent.trim().slice(0,30)}
           const cb=document.querySelector('#coachBtns button');if(cb){cb.click();return 'coach:'+cb.textContent.trim().slice(0,30)}
           const t=HM.S.tut&&HM.S.tut.I;if(t&&!t.done&&HM.S.sel!==t.ac)HM.select(t.ac);return null})()`);
-        if (await page.evaluate('!!document.querySelector("#hoGo")&&!document.querySelector("#ho").hidden')) await page.click('#hoGo');
+        if (await page.evaluate('!!document.querySelector("#hoGo")&&!document.querySelector("#ho").hidden'))
+          await page.click('#hoGo');
         if (await page.evaluate('!document.querySelector("#scr").hidden')) await page.evaluate('HM.doScramble()');
         await page.evaluate('HM.S.run&&!HM.S.modal&&HM.ff(6)');
         await advance(page, 800);
@@ -155,7 +196,36 @@ const scenarios = [
   },
 ];
 
+// first the page itself: the style rules as the browser reads them, and the page after loading
+async function pageLook(file) {
+  const browser = await launch();
+  const page = await prepare(browser);
+  await page.goto(pathToFileURL(file).href);
+  await advance(page, 500);
+  const look = await page.evaluate(() => ({
+    // quotes and spaces after commas are only spelling (custom properties keep the text as written)
+    css: [...document.styleSheets]
+      .filter(s => !s.href)
+      .flatMap(s => [...s.cssRules].map(r => r.cssText.replace(/'/g, '"').replace(/\s*,\s*/g, ','))),
+    html: document.body.innerHTML
+      .replace(/<script>[\s\S]*<\/script>/, '')
+      .replace(/<style>[\s\S]*?<\/style>/g, '<style>'),
+  }));
+  await browser.close();
+  return look;
+}
 let failed = false;
+{
+  const [a, b] = [await pageLook(before), await pageLook(after)];
+  const css = a.css.findIndex((r, i) => r !== b.css[i]);
+  const ok = css < 0 && a.css.length === b.css.length && a.html === b.html;
+  console.log(`${ok ? 'same' : 'DIFFERENT'}  page: ${a.css.length} style rules, ${a.html.length} characters of page`);
+  if (!ok) {
+    failed = true;
+    if (css >= 0) console.log(`  first different style rule:\n   before ${a.css[css]}\n   after  ${b.css[css]}`);
+    if (a.html !== b.html) console.log('  the page markup differs');
+  }
+}
 for (const sc of scenarios.filter(s => !process.env.ONLY || s.name.includes(process.env.ONLY))) {
   const [a, b] = [await play(before, sc), await play(after, sc)];
   const slug = sc.name.replace(/\W+/g, '-');
@@ -165,13 +235,20 @@ for (const sc of scenarios.filter(s => !process.env.ONLY || s.name.includes(proc
   const errs = b.errors.filter(e => !a.errors.includes(e));
   const ok = diff < 0 && a.rec.length === b.rec.length && !errs.length;
   const last = a.rec[a.rec.length - 1] || {};
-  console.log(`${ok ? 'same' : 'DIFFERENT'}  ${sc.name}: ${a.rec.length} steps, game time ${Math.round((last.t || 0) / 60)} min, ${last.incN} incidents, score ${last.score}${a.errors.length ? `, ${a.errors.length} page error(s) in both` : ''}`);
+  console.log(
+    `${ok ? 'same' : 'DIFFERENT'}  ${sc.name}: ${a.rec.length} steps, game time ${Math.round((last.t || 0) / 60)} min, ${last.incN} incidents, score ${last.score}${a.errors.length ? `, ${a.errors.length} page error(s) in both` : ''}`,
+  );
   if (!ok) {
     failed = true;
     if (diff >= 0) {
-      const x = a.rec[diff], y = b.rec[diff] || {};
+      const x = a.rec[diff],
+        y = b.rec[diff] || {};
       console.log(`  first difference at step ${diff} (${x.label})`);
-      for (const k of Object.keys(x)) if (JSON.stringify(x[k]) !== JSON.stringify(y[k])) console.log(`   ${k}:\n     before ${JSON.stringify(x[k]).slice(0, 400)}\n     after  ${JSON.stringify(y[k]).slice(0, 400)}`);
+      for (const k of Object.keys(x))
+        if (JSON.stringify(x[k]) !== JSON.stringify(y[k]))
+          console.log(
+            `   ${k}:\n     before ${JSON.stringify(x[k]).slice(0, 400)}\n     after  ${JSON.stringify(y[k]).slice(0, 400)}`,
+          );
     }
     for (const e of errs) console.log('  new page error:', e);
   }

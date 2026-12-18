@@ -1,45 +1,243 @@
 /* ---------- scramble ---------- */
-const DASH=(sup,p)=>{const T=fType(p);return sup?T.sup:T.dash};
-function interceptEta(from,a,delay,spd){const s=spd/3600,v=a.gs/3600,hx=Math.sin(a.hdg*D2R),hy=Math.cos(a.hdg*D2R);for(let T=Math.max(0,delay);T<delay+3600;T+=4){const px=a.x+v*T*hx,py=a.y+v*T*hy;if(Math.hypot(px-from.x,py-from.y)<=s*(T-delay)+2)return T}return delay+3600}
-let scrSel=0;
-function pairOptions(I){
-  const out=[];const airs=S.fighters.filter(f=>(f.state==='rtb'||f.state==='cap'||f.after||(f.task&&f.state!=='launch'))&&!f.gone&&!f.bingo);
-  const sup=$('#supSonic').checked;
-  for(const air of airs)out.push({kind:'air',f:air,pair:air.pair,eta:interceptEta(air,I.ac,0,DASH(sup,air.pair)),meta:air.task?`On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`:air.after?`Escorting ${air.tgt?air.tgt.cs:'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`:air.state==='cap'?`On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`:`Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`});
-  for(const p of PAIRS){if(airs.some(f=>f.pair===p))continue;const ok=p.state==='ready';out.push({kind:'base',pair:p,ok,eta:interceptEta(p.base,I.ac,p.delay,DASH(sup,p)),meta:`${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok?p.role:p.state==='turn'?`Refuelling — ready in ${mmss(p.readyAt-S.t)}`:'Committed'}`})}
+const DASH = (sup, p) => {
+  const T = fType(p);
+  return sup ? T.sup : T.dash;
+};
+function interceptEta(from, a, delay, spd) {
+  const s = spd / 3600,
+    v = a.gs / 3600,
+    hx = Math.sin(a.hdg * D2R),
+    hy = Math.cos(a.hdg * D2R);
+  for (let T = Math.max(0, delay); T < delay + 3600; T += 4) {
+    const px = a.x + v * T * hx,
+      py = a.y + v * T * hy;
+    if (Math.hypot(px - from.x, py - from.y) <= s * (T - delay) + 2) return T;
+  }
+  return delay + 3600;
+}
+let scrSel = 0;
+function pairOptions(I) {
+  const out = [];
+  const airs = S.fighters.filter(
+    f => (f.state === 'rtb' || f.state === 'cap' || f.after || (f.task && f.state !== 'launch')) && !f.gone && !f.bingo,
+  );
+  const sup = $('#supSonic').checked;
+  for (const air of airs)
+    out.push({
+      kind: 'air',
+      f: air,
+      pair: air.pair,
+      eta: interceptEta(air, I.ac, 0, DASH(sup, air.pair)),
+      meta: air.task
+        ? `On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`
+        : air.after
+          ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`
+          : air.state === 'cap'
+            ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`
+            : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`,
+    });
+  for (const p of PAIRS) {
+    if (airs.some(f => f.pair === p)) continue;
+    const ok = p.state === 'ready';
+    out.push({
+      kind: 'base',
+      pair: p,
+      ok,
+      eta: interceptEta(p.base, I.ac, p.delay, DASH(sup, p)),
+      meta: `${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok ? p.role : p.state === 'turn' ? `Refuelling — ready in ${mmss(p.readyAt - S.t)}` : 'Committed'}`,
+    });
+  }
   return out;
 }
-function openScramble(){
-  const I=I_();if(!I||I.scr||settledCode(I))return;const a=I.ac;
-  const opts=pairOptions(I);scrSel=opts.findIndex(o=>o.kind==='air'||o.ok);if(scrSel<0){log('ops','Operations','No pair available right now.',true);return}
-  scrSel=opts.reduce((m,o,i)=>(o.kind==='air'||o.ok)&&o.eta<opts[m].eta?i:m,scrSel);
-  $('#scrTgt').innerHTML=`<small>Target</small>${esc(a.hidden?'UNKNOWN TRACK':a.cs)} · ${esc(flTxt(a.alt))} · HDG ${h3(a.hdg)} · ${Math.round(a.gs)} KT${a.sqk==='7500'||a.sqk==='7600'?' · SQK '+a.sqk:''}`;
-  $('#scrPairs').innerHTML=opts.map((o,i)=>`<label class="pairc${o.kind==='air'||o.ok?'':' off'}"><input type="radio" name="pr" value="${i}" ${i===scrSel?'checked':''} ${o.kind==='air'||o.ok?'':'disabled'}><div><b>${esc(o.pair.cs)}</b><div class="meta">2 × ${esc(fType(o.pair).name)} · ${o.meta}</div></div><div class="eta">${mmss(o.eta)}<small>to intercept</small></div></label>`).join('');
-  const mark=()=>{document.querySelectorAll('#scrPairs .pairc').forEach((l,i)=>l.classList.toggle('on',i===scrSel));$('#scrLoad').textContent=fType(opts[scrSel].pair).load};mark();
-  $('#scrPairs').onchange=e=>{scrSel=+e.target.value;mark();sfx.click()};
-  $('#scr')._opts=opts;const wasOpen=!$('#scr').hidden;$('#scr').hidden=false;if(!wasOpen){sfx.click();$('#holdBtn').focus()}
+function openScramble() {
+  const I = I_();
+  if (!I || I.scr || settledCode(I)) return;
+  const a = I.ac;
+  const opts = pairOptions(I);
+  scrSel = opts.findIndex(o => o.kind === 'air' || o.ok);
+  if (scrSel < 0) {
+    log('ops', 'Operations', 'No pair available right now.', true);
+    return;
+  }
+  scrSel = opts.reduce((m, o, i) => ((o.kind === 'air' || o.ok) && o.eta < opts[m].eta ? i : m), scrSel);
+  $('#scrTgt').innerHTML =
+    `<small>Target</small>${esc(a.hidden ? 'UNKNOWN TRACK' : a.cs)} · ${esc(flTxt(a.alt))} · HDG ${h3(a.hdg)} · ${Math.round(a.gs)} KT${a.sqk === '7500' || a.sqk === '7600' ? ' · SQK ' + a.sqk : ''}`;
+  $('#scrPairs').innerHTML = opts
+    .map(
+      (o, i) =>
+        `<label class="pairc${o.kind === 'air' || o.ok ? '' : ' off'}"><input type="radio" name="pr" value="${i}" ${i === scrSel ? 'checked' : ''} ${o.kind === 'air' || o.ok ? '' : 'disabled'}><div><b>${esc(o.pair.cs)}</b><div class="meta">2 × ${esc(fType(o.pair).name)} · ${o.meta}</div></div><div class="eta">${mmss(o.eta)}<small>to intercept</small></div></label>`,
+    )
+    .join('');
+  const mark = () => {
+    document.querySelectorAll('#scrPairs .pairc').forEach((l, i) => l.classList.toggle('on', i === scrSel));
+    $('#scrLoad').textContent = fType(opts[scrSel].pair).load;
+  };
+  mark();
+  $('#scrPairs').onchange = e => {
+    scrSel = +e.target.value;
+    mark();
+    sfx.click();
+  };
+  $('#scr')._opts = opts;
+  const wasOpen = !$('#scr').hidden;
+  $('#scr').hidden = false;
+  if (!wasOpen) {
+    sfx.click();
+    $('#holdBtn').focus();
+  }
 }
-let holdT=0,holdStart=0;
-function holdTick(){const p=Math.min(1,(performance.now()-holdStart)/900);$('#holdFill').style.width=(p*100)+'%';if(p>=1){holdEnd(true);return}holdT=requestAnimationFrame(holdTick)}
-function holdEnd(done){cancelAnimationFrame(holdT);holdT=0;$('#holdFill').style.width='0';if(done)doScramble()}
-$('#holdBtn').addEventListener('pointerdown',e=>{e.preventDefault();holdStart=performance.now();sfx.click();holdT=requestAnimationFrame(holdTick)});
-for(const ev of ['pointerup','pointerleave','pointercancel'])$('#holdBtn').addEventListener(ev,()=>{if(holdT)holdEnd(false)});
-$('#holdBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();doScramble()}});
-$('#scrCancel').onclick=()=>{$('#scr').hidden=true};
-$('#supSonic').onchange=()=>{if(!$('#scr').hidden){const keep=scrSel;openScramble();const o=$('#scr')._opts;if(o&&o[keep]&&(o[keep].kind==='air'||o[keep].ok)){scrSel=keep;document.querySelectorAll('#scrPairs .pairc').forEach((l,i)=>{l.classList.toggle('on',i===keep);l.querySelector('input').checked=i===keep})}}};
-function doScramble(){
-  const I=I_();$('#scr').hidden=true;if(!I||I.scr)return;
-  const o=$('#scr')._opts&&$('#scr')._opts[scrSel];if(!o)return;const sup=$('#supSonic').checked;const a=I.ac;
-  I.scr=1;I.scrBeforeGuard=!I.guard;I.pair=o.pair;engage();
-  const vec=h3(brg(o.kind==='air'?o.f:o.pair.base,a)),ang=Math.max(10,Math.round(a.alt/1000));
-  const night=hourNow()>=22||hourNow()<6;trust(-2,'Scramble: jets cost money and noise');if(sup)trust(-1,'Supersonic dash');if(night&&o.kind!=='air'){trust(-2,'Jets woke people up at night',S.nightNews?null:`Fighter jets wake residents around ${o.pair.base.name}`);S.nightNews=true}
-  if(o.kind==='air'){const f=o.f;if(f.after){f.after=false;log('ops','Operations',`${f.pair.cs} leaves its escort — needed elsewhere.`,true)}if(f.task){f.task=false;log('ops','Operations','Live mission abandoned — the pair is needed elsewhere.',true);if(S.card&&S.card.kind==='live')closeCard()}f.tgt=a;f.state='dash';f.sup=sup;f.d0=null;f.cap=f.capUntil?null:f.cap;f.capUntil=0;f.pair.state='busy';I.f=f;
-    flash();xmit(a,'Operations',f.cap?`${f.pair.cs}, commit! Vector ${vec}, angels ${ang}, ${sup?'gate':'buster'}. Target ${a.hidden?'unknown track':a.cs}.`:`${f.pair.cs}, re-tasked. Vector ${vec}, angels ${ang}, ${sup?'gate':'buster'}. Target ${a.hidden?'unknown track':a.cs}.`,'aoc',{ops:true});later(3,()=>{if(!f.gone)mil(f,`${f.pair.cs}, committing, heading ${vec}.`)});act(`Re-tasked ${f.pair.cs}, already airborne${sup?', supersonic authorized':''}.`);sfx.horn();buildInc();return}
-  const p=o.pair;p.state='busy';
-  const f={isF:true,pair:p,x:p.base.x,y:p.base.y,alt:p.base.elev,gs:0,hdg:brg(p.base,a),state:'launch',t0:S.t,launchAt:S.t+p.delay,tgt:a,trail:[],fuel:100,sup,booms:new Set()};
-  const R=p.base.rwy,cs=p.cs;
-  f.stages=[{at:.12,fn:()=>sfx.horn()},{at:.4,fn:()=>sfx.spool()},{at:1-12/p.delay,fn:()=>{sfx.jet();setTimeout(()=>sfx.jet(),1400)}}];
-  S.fighters.push(f);I.f=f;camShow('launch',f);flash();
-  xmit(a,'Operations',`${cs}, scramble, scramble! Vector ${vec}, angels ${ang}, ${sup?'gate':'buster'}.`,'aoc',{ops:true});act(`Scrambled ${cs} from ${p.base.name}${sup?', supersonic authorized':''}.`);sfx.horn();buildInc();
+let holdT = 0,
+  holdStart = 0;
+function holdTick() {
+  const p = Math.min(1, (performance.now() - holdStart) / 900);
+  $('#holdFill').style.width = p * 100 + '%';
+  if (p >= 1) {
+    holdEnd(true);
+    return;
+  }
+  holdT = requestAnimationFrame(holdTick);
 }
-
+function holdEnd(done) {
+  cancelAnimationFrame(holdT);
+  holdT = 0;
+  $('#holdFill').style.width = '0';
+  if (done) doScramble();
+}
+$('#holdBtn').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  holdStart = performance.now();
+  sfx.click();
+  holdT = requestAnimationFrame(holdTick);
+});
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel'])
+  $('#holdBtn').addEventListener(ev, () => {
+    if (holdT) holdEnd(false);
+  });
+$('#holdBtn').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    doScramble();
+  }
+});
+$('#scrCancel').onclick = () => {
+  $('#scr').hidden = true;
+};
+$('#supSonic').onchange = () => {
+  if (!$('#scr').hidden) {
+    const keep = scrSel;
+    openScramble();
+    const o = $('#scr')._opts;
+    if (o && o[keep] && (o[keep].kind === 'air' || o[keep].ok)) {
+      scrSel = keep;
+      document.querySelectorAll('#scrPairs .pairc').forEach((l, i) => {
+        l.classList.toggle('on', i === keep);
+        l.querySelector('input').checked = i === keep;
+      });
+    }
+  }
+};
+function doScramble() {
+  const I = I_();
+  $('#scr').hidden = true;
+  if (!I || I.scr) return;
+  const o = $('#scr')._opts && $('#scr')._opts[scrSel];
+  if (!o) return;
+  const sup = $('#supSonic').checked;
+  const a = I.ac;
+  I.scr = 1;
+  I.scrBeforeGuard = !I.guard;
+  I.pair = o.pair;
+  engage();
+  const vec = h3(brg(o.kind === 'air' ? o.f : o.pair.base, a)),
+    ang = Math.max(10, Math.round(a.alt / 1000));
+  const night = hourNow() >= 22 || hourNow() < 6;
+  trust(-2, 'Scramble: jets cost money and noise');
+  if (sup) trust(-1, 'Supersonic dash');
+  if (night && o.kind !== 'air') {
+    trust(
+      -2,
+      'Jets woke people up at night',
+      S.nightNews ? null : `Fighter jets wake residents around ${o.pair.base.name}`,
+    );
+    S.nightNews = true;
+  }
+  if (o.kind === 'air') {
+    const f = o.f;
+    if (f.after) {
+      f.after = false;
+      log('ops', 'Operations', `${f.pair.cs} leaves its escort — needed elsewhere.`, true);
+    }
+    if (f.task) {
+      f.task = false;
+      log('ops', 'Operations', 'Live mission abandoned — the pair is needed elsewhere.', true);
+      if (S.card && S.card.kind === 'live') closeCard();
+    }
+    f.tgt = a;
+    f.state = 'dash';
+    f.sup = sup;
+    f.d0 = null;
+    f.cap = f.capUntil ? null : f.cap;
+    f.capUntil = 0;
+    f.pair.state = 'busy';
+    I.f = f;
+    flash();
+    xmit(
+      a,
+      'Operations',
+      f.cap
+        ? `${f.pair.cs}, commit! Vector ${vec}, angels ${ang}, ${sup ? 'gate' : 'buster'}. Target ${a.hidden ? 'unknown track' : a.cs}.`
+        : `${f.pair.cs}, re-tasked. Vector ${vec}, angels ${ang}, ${sup ? 'gate' : 'buster'}. Target ${a.hidden ? 'unknown track' : a.cs}.`,
+      'aoc',
+      { ops: true },
+    );
+    later(3, () => {
+      if (!f.gone) mil(f, `${f.pair.cs}, committing, heading ${vec}.`);
+    });
+    act(`Re-tasked ${f.pair.cs}, already airborne${sup ? ', supersonic authorized' : ''}.`);
+    sfx.horn();
+    buildInc();
+    return;
+  }
+  const p = o.pair;
+  p.state = 'busy';
+  const f = {
+    isF: true,
+    pair: p,
+    x: p.base.x,
+    y: p.base.y,
+    alt: p.base.elev,
+    gs: 0,
+    hdg: brg(p.base, a),
+    state: 'launch',
+    t0: S.t,
+    launchAt: S.t + p.delay,
+    tgt: a,
+    trail: [],
+    fuel: 100,
+    sup,
+    booms: new Set(),
+  };
+  const R = p.base.rwy,
+    cs = p.cs;
+  f.stages = [
+    { at: 0.12, fn: () => sfx.horn() },
+    { at: 0.4, fn: () => sfx.spool() },
+    {
+      at: 1 - 12 / p.delay,
+      fn: () => {
+        sfx.jet();
+        setTimeout(() => sfx.jet(), 1400);
+      },
+    },
+  ];
+  S.fighters.push(f);
+  I.f = f;
+  camShow('launch', f);
+  flash();
+  xmit(a, 'Operations', `${cs}, scramble, scramble! Vector ${vec}, angels ${ang}, ${sup ? 'gate' : 'buster'}.`, 'aoc', {
+    ops: true,
+  });
+  act(`Scrambled ${cs} from ${p.base.name}${sup ? ', supersonic authorized' : ''}.`);
+  sfx.horn();
+  buildInc();
+}

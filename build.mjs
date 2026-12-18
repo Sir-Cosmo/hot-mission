@@ -21,7 +21,10 @@ export function build({ test = false } = {}) {
   const out = [];
   for (const line of page.split('\n')) {
     const m = line.match(/^<!-- @include(-test)? (\S+) -->$/);
-    if (!m) { out.push(line); continue; }
+    if (!m) {
+      out.push(line);
+      continue;
+    }
     if (m[1] && !test) continue;
     const body = readFileSync(join(SRC, m[2]), 'utf8');
     if (!body.endsWith('\n')) throw new Error(`${m[2]} must end with a newline`);
@@ -38,7 +41,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log('wrote dist/test.html');
   } else if (args.includes('--check')) {
     let current = '';
-    try { current = readFileSync(join(ROOT, 'index.html'), 'utf8'); } catch {}
+    try {
+      current = readFileSync(join(ROOT, 'index.html'), 'utf8');
+    } catch {}
     if (current !== build()) {
       console.error('index.html is out of date: run `npm run build` and commit the result.');
       process.exit(1);

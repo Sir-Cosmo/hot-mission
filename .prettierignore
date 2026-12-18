@@ -1,0 +1,7 @@
+# the built game: generated from src/
+index.html
+dist/
+# map outlines: one long line of coordinates
+src/js/world/map-data.js
+# the page itself: whitespace between tags matters for the layout
+src/index.html
