@@ -1,0 +1,10 @@
+/* log: a timeline, newest at the bottom */
+#comms p,#acComms p{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;padding:4px 9px 5px;border-left:2px solid var(--cc,#2b5a43);background:rgba(255,255,255,.022);border-radius:0 8px 8px 0}
+#comms p>time,#acComms p>time{grid-area:1/2;margin:0;font-size:11.5px;padding-top:1px}
+#comms .who,#acComms .who{grid-area:1/1;font-size:12.5px;font-weight:700;color:var(--cc,var(--ph));margin:0;line-height:1.3}
+#comms .tx,#acComms .tx{grid-area:2/1/3/3;font-size:14px;line-height:1.38;color:var(--ink)}
+#comms p.cont,#acComms p.cont{padding-top:1px;margin-top:-2px}#comms p.cont .who,#comms p.cont>time{display:none}
+#comms p.fresh{animation:fresh 1.8s ease-out}@keyframes fresh{from{background:rgba(92,242,155,.16)}}
+.c-atc{--cc:var(--ph)}.c-aoc,.c-ops{--cc:#e2f8ea}.c-mil{--cc:var(--mil)}.c-ac{--cc:#c6f7d9}.c-gov{--cc:#ffb3a8}.c-phone,.c-inv,.c-brief{--cc:#ffe7a8}.c-adv{--cc:#d9c2ff}.c-sur{--cc:#ffb36b}.c-news{--cc:#ffcf5a}.c-bad{--cc:var(--hot)}.c-sys{--cc:#2b5a43}
+#comms .c-sys .tx,#acComms .c-sys .tx{color:var(--dim);font-style:italic}.c-bad .tx{color:#ffd0c9}
+#logCard h2{align-items:center}

@@ -1,0 +1,8 @@
+#coach{position:fixed;left:14px;bottom:14px;width:340px;z-index:12;background:#122a1e;border:2px solid #ffd56b;border-radius:14px;padding:10px 14px 12px;box-shadow:0 12px 40px rgba(0,0,0,.65);color:var(--ink)}
+#coach h3{margin:2px 0 4px;color:#ffd56b;font-size:19px;line-height:1.2}#coach p{margin:0;font-size:15px;line-height:1.42}
+#coach .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+#coachSkip{background:none;border:0;color:var(--dim);text-decoration:underline;padding:4px 0;min-height:32px;font-size:12px;text-transform:none;letter-spacing:0}
+#coachBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#coachBtns:empty{display:none}#coachBtns button{min-height:44px;padding:8px 16px;border-radius:10px;font-weight:700;border:0;background:#ffd56b;color:#1d1503}#coachBtns button.sec{background:none;border:1px solid var(--line);color:var(--ink)}
+#coach.top{top:72px;left:70px;bottom:auto}@media(max-width:900px){#coach.top{top:8px}}
+.tutHi{outline:3px solid #ffd56b!important;outline-offset:2px;animation:tutP 1.1s ease-in-out infinite}@keyframes tutP{50%{outline-color:rgba(255,213,107,.2)}}
+@media(max-width:900px){#coach{left:8px;right:8px;bottom:8px;width:auto;max-height:30vh;overflow:auto;padding:7px 12px 9px}#coach h3{font-size:16px;margin:0 0 2px}#coach p{font-size:13.5px;line-height:1.38}#coachBtns button{min-height:40px}}.vbad{color:#ffb38a}

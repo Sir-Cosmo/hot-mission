@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hot Mission: Swiss air policing</title>
+<meta name="claude:search" content="A full-screen radar game set over Switzerland: airline and light-aircraft traffic flies real routes across a green air-defence display. Spot the track that turns red, call it on the guard frequency, scramble fighters, signal, fire flares and, only with authorization, order a shoot-down; a debrief shows what was really happening. A story mode builds an air force over fifteen days through parliament votes, and a tutorial teaches the basics. Resembles an air defence or air traffic control simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+<!-- @include css/base.css -->
+</style>
+</head>
+<body>
+
+<style>
+<!-- @include css/header.css -->
+</style>
+<header>
+  <h1>Hot <span>Mission</span></h1>
+  <div class="radio-lamp" id="lamp" title="Guard frequency activity"><i></i>121.500</div>
+  <span id="lvlTag">TENSE</span>
+  <div class="hstat">
+    <button id="mission" hidden></button>
+    <div class="pill clk" title="Local time"><b id="clock">14:00:00</b></div>
+    <div class="seg" role="group" aria-label="Game speed" id="speeds">
+      <button data-s="0" aria-label="Pause">II</button><button data-s="1">1×</button><button data-s="2" class="on">2×</button><button data-s="4">4×</button><button data-s="8">8×</button>
+    </div>
+    <div class="pill">Score <b id="score">0</b></div>
+    <div class="pill trust" id="trustPill" title="How much Bern trusts your judgement. Over-reacting drains it; calm, correct calls build it."><span>Trust</span> <b id="trust">70</b><i><i id="trustBar"></i></i><span id="trustChip" hidden></span></div>
+    <div class="pill lbl"><span>Incidents</span> <b id="incCount">0</b></div>
+    <button class="tgl" id="moreBtn" aria-expanded="false" aria-controls="hmenu">Menu</button>
+    <div class="hmenu" id="hmenu">
+    <button class="tgl" id="snd" aria-pressed="true">Sound</button>
+    <button class="tgl" id="vox" aria-pressed="true">Voices</button>
+    <button class="tgl" id="endShift">End shift</button>
+    </div>
+    <claude-share></claude-share>
+  </div>
+</header>
+
+<style>
+<!-- @include css/radar.css -->
+</style>
+<main>
+<section id="scope" aria-label="Radar">
+  <canvas id="cv" aria-label="Radar of Swiss airspace. Click an aircraft to see its route and radio history."></canvas>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zres" aria-label="Reset view" style="font-size:15px">⟲</button></div>
+  <button id="sndHint" hidden>Tap to turn sound on</button>
+  <div id="flash"></div>
+  <div id="newsT" hidden><b>NEWS</b><span id="newsTxt"></span></div>
+  <div id="cam" hidden><canvas id="camCv"></canvas><button id="camX" aria-label="Hide camera">×</button></div>
+  <div id="call" hidden role="dialog" aria-label="Phone call from Swiss Radar">
+    <div class="callHead"><span class="ring" id="ringDot"></span><b id="callWho">Swiss Radar</b><small id="callSub"></small></div>
+    <p id="callTxt" hidden></p>
+    <div class="callBtns" id="callBtns"></div>
+  </div>
+  <div id="rwin" hidden role="dialog" aria-label="Radio window">
+    <div class="rwHead" id="rwHead"><span class="rlamp"></span><b id="rwTitle">Radio</b><small id="rwSub">Guard 121.500</small><button id="rwX" aria-label="Close the radio window">×</button></div>
+    <div class="rwBody">
+      <div class="acc" id="accWrap" hidden><h3>Radio history <small id="accN"></small></h3><div id="acComms"></div></div>
+      <div id="radio"></div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--ph)"></i>Civil</span>
+    <span><i style="background:var(--hot)"></i>Not following ATC</span>
+    <span><i style="background:var(--mil)"></i>Swiss Air Force</span>
+    <span><i style="border:1px dashed #fff"></i>Filed route</span>
+    <span><i style="border:1px dashed var(--hot)"></i>Protected area</span>
+    <span><i style="background:radial-gradient(circle,#e6c14a,#7a8a2a 70%,transparent);border-radius:50%"></i>Showers and storms</span>
+  </div>
+</section>
+
+<style>
+<!-- @include css/side-panel.css -->
+</style>
+<aside>
+  <button id="aSplit" aria-label="Resize the side panel (drag, or use the arrow keys)" title="Drag to resize · double-click to reset"></button>
+  <div id="aTop">
+  <section class="card" id="opsCard" hidden aria-live="polite"><h2><span id="ocTitle"></span><small id="ocSub"></small></h2><div class="oc"><p id="ocTxt"></p><div class="ocBtns" id="ocBtns"></div></div></section>
+  <section class="card" id="selCard" aria-live="polite">
+    <h2><span id="selTitle">Selected track</span><small id="selSub">click a blip</small></h2>
+    <div id="selBody"><p class="quiet">Click any aircraft to see its route and radio history, and to call it on Guard 121.5. Keep an eye out for tracks that stop following air traffic control.</p></div>
+    <div id="rbar"></div>
+    <div id="incBody"></div>
+  </section>
+  </div>
+  <button id="lSplit" aria-label="Resize the log (drag, or use the arrow keys)" title="Drag to resize · double-click to reset"></button>
+  <section class="card" id="logCard">
+    <h2>Log <span class="ltabs"><button id="lOps" class="on">Operations</button><button id="lAll">All radio</button></span></h2>
+    <div id="comms" class="only" aria-live="polite"></div>
+  </section>
+</aside>
+</main>
+
+<style>
+<!-- @include css/dialogs.css -->
+<!-- @include css/parliament.css -->
+<!-- @include css/log.css -->
+<!-- @include css/resizable-panels.css -->
+<!-- @include css/radio-window.css -->
+<!-- @include css/parliament-cards.css -->
+<!-- @include css/tutorial.css -->
+<!-- @include css/incident-panel.css -->
+<!-- @include css/setup-screen.css -->
+</style>
+<div class="modal" id="scr" hidden>
+  <div class="ops" role="dialog" aria-label="Scramble order">
+    <div class="opsHead"><h2>Scramble order</h2><span>HOT MISSION</span></div>
+    <div class="opsBody">
+      <div class="tgtline" id="scrTgt"></div>
+      <div class="pairs" id="scrPairs"></div>
+      <label class="optrow"><input type="checkbox" id="supSonic" checked><span><b>Supersonic authorized</b><small>Dash at Mach 1+. Faster intercept, but sonic booms over the ground.</small></span></label>
+      <div class="load" id="scrLoad">Each jet: F/A-18C Hornet · AIM-120 and AIM-9X missiles · 20 mm gun · flares</div>
+      <div class="holdrow"><button class="hold" id="holdBtn"><i id="holdFill"></i><span>HOLD TO SCRAMBLE</span></button><button class="ghost" id="scrCancel">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="ho" hidden>
+  <div class="ops hobox" role="dialog" aria-label="Handover brief">
+    <div class="opsHead"><h2>Brief and hand over</h2><span>NOT A THREAT?</span></div>
+    <div class="opsBody">
+      <div class="tgtline" id="hoTgt"></div>
+      <p class="hoexit" id="hoExit"></p>
+      <fieldset class="hoset"><legend>Your assessment</legend><div class="hoopts" id="hoAs"></div></fieldset>
+      <fieldset class="hoset"><legend>Hand over to</legend><div class="hoopts" id="hoTo"></div></fieldset>
+      <div class="hobrief"><small>What you will say</small><p id="hoTxt"></p></div>
+      <div class="holdrow"><button class="hogo" id="hoGo">Call and hand over</button><button class="ghost" id="hoCancel">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="intro">
+  <div class="box">
+    <h2>Hot <span style="color:var(--hot)">Mission</span></h2>
+    <p>You are the duty officer in the Swiss Air Force operations centre. Airliners fly beacon-to-beacon routes across Switzerland under Swiss Radar; light aircraft potter about below. Watch for the track that stops behaving.</p>
+    <div class="setup">
+      <h3>Mode</h3>
+      <div class="lvls" id="setMode" role="radiogroup" aria-label="Mode"><label class="lvl"><input type="radio" name="mode" value="free"><b>Free play</b><small>Pick the threat level and what can happen. Every shift starts fresh, with a full air force.</small></label><label class="lvl"><input type="radio" name="mode" value="story"><b>Story mode</b><small>Fifteen days. Start with one old Mirage pair and win parliament over for better jets and air defence. Saved automatically.</small></label></div>
+      <div id="storyOpts" hidden></div>
+      <div id="freeOpts">
+      <h3>Threat level</h3>
+      <div class="lvls" id="setLvl" role="radiogroup" aria-label="Threat level"></div>
+      <h3>What can happen</h3>
+      <div class="kchips" id="setKinds"></div>
+      <p class="note" id="setWarn" hidden>Pick at least one kind of incident.</p>
+      </div>
+      <div class="setrow">
+        <label>Radio voices<select id="setVox"><option value="all">Mission calls and all radio traffic</option><option value="ops">Mission calls only</option><option value="off">Off</option></select></label>
+        <label class="freeOnly">Weather<select id="setWx"><option value="clear">Clear skies</option><option value="showers">Showers</option><option value="storms">Storm cells</option></select></label>
+        <label class="freeOnly">Shift starts<select id="setStart"><option value="14">Afternoon · 14:00</option><option value="18">Evening · 18:00</option><option value="1">Night · 01:00</option></select></label>
+      </div>
+    </div>
+    <details id="howto">
+      <summary>How to play</summary>
+      <ul>
+        <li><b>Click any aircraft</b> to see its filed route and every radio call it has made, and to call it on <b>Guard 121.5</b>.</li>
+        <li>Now and then a track quietly stops following air traffic control and <b style="color:var(--hot)">turns red</b>. Spot it yourself, or wait until <b>Swiss Radar phones you</b> about it — spotting it first earns a bonus.</li>
+        <li>Click the red track to act: guard call, <b>scramble fighters</b>, signals, flares and — as a last resort — <b>give the order to fire</b> or <b>fire a ground-to-air missile</b>. You can always fire, but without permission it is your decision alone: a small penalty if it was a real threat, a heavy one if it was not. If they answer on 121.5, you can <b>talk</b> to them.</li>
+        <li>You can <b>brief the Head of DDPS</b> (or, for enemy aircraft, the Air Force commander) at any time. Once briefed, <b>ask for permission</b> to use force: the decision comes fast, but it is only granted when every condition is met. Briefing is free — unless the case turns out to be harmless (a false alarm or a radio problem): then it costs 2 trust.</li>
+        <li>Sure it is <b>not a threat</b> — only a radio failure, say? <b>Brief and hand it over</b> to Swiss Radar, the next controller across the border or the neighbouring country's air defence. Hand over the wrong aircraft and it comes back to you.</li>
+        <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
+        <li>Click a <b>protected area</b> (Bern, Zurich, Geneva, the nuclear plants) to <b>order an evacuation</b>. The police need about four minutes. It pays off when a hijacked or attacking aircraft is really heading there — an evacuation for nothing costs points and trust.</li>
+        <li>The analyst and the liaison officer give advice. They are not always right.</li>
+        <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence. Five blocs weigh your trust, the world mood, the price, recent spending and what they remember of your work. Present one argument a day, get a rough count, then put it to the vote or withdraw — a wrong argument can turn members against you, a close count can go either way, and a defeat costs trust. The more you have already bought, the harder the next yes. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
+        <li>In quiet moments, take on <b>live missions</b> and <b>requests</b> from Swiss Radar, Rega and the police — but your jets may be away when the real emergency starts.</li>
+        <li>On <b>Brink of war</b>, foreign military aircraft cross the border with their transponders off. Not every intruder wants a fight: meet them, show them the way out, and only shoot when there is a real threat. When a military track is under three minutes from its target, ground air defence and fighters may fire in <b>self-defence</b> without waiting for permission. If bombs do fall, the attacker can still be brought down before it gets home.</li>
+      </ul>
+      <p>The shift runs until you end it, and the light fades into night as it goes on. Read the radio history: the clues to what's really going on are often in there.</p>
+    </details>
+    <p class="note">Keys: G guard call · R radio window · S scramble · W wing-rock signals · F flares · A brief the decision-maker, then ask for permission · B brief and hand over · D stand down · H hint · C centre · M mission · 1–4 speed · Space pause. On a phone, pinch to zoom.</p>
+    <p class="note">Turn your volume up. Real airlines with their radio callsigns and registration series, real beacons, airports and Swiss Radar frequencies. Every incident and every enemy is fictional; procedures and timings are simplified.</p>
+    <p class="note" id="tutHint" hidden>New here? The tutorial walks you through three cases in about five minutes.</p>
+    <button class="big" id="startBtn">Start shift</button><button class="big sec" id="newStory" hidden>New story</button><button class="big sec" id="tutBtn">Tutorial</button>
+  </div>
+</div>
+<div id="coach" hidden role="dialog" aria-live="polite" aria-label="Tutorial"><div class="ch"><span id="coachStep"></span><button id="coachSkip">Skip tutorial</button></div><h3 id="coachTitle"></h3><p id="coachTxt"></p><div id="coachBtns"></div></div>
+<div class="modal" id="deb" hidden><div class="box" id="debBox"></div></div>
+
+<script>
+{
+<!-- @include js/core/util.js -->
+<!-- @include js/world/geography.js -->
+<!-- @include js/world/airlines.js -->
+<!-- @include js/core/state.js -->
+<!-- @include js/core/audio.js -->
+<!-- @include js/core/radio-log.js -->
+<!-- @include js/world/traffic.js -->
+<!-- @include js/world/atc-radio.js -->
+<!-- @include js/world/simulation.js -->
+<!-- @include js/incidents/incidents.js -->
+<!-- @include js/incidents/guard-radio.js -->
+<!-- @include js/incidents/scramble.js -->
+<!-- @include js/incidents/escalation.js -->
+<!-- @include js/incidents/handover.js -->
+<!-- @include js/incidents/false-alarms.js -->
+<!-- @include js/incidents/stand-down.js -->
+<!-- @include js/incidents/trust.js -->
+<!-- @include js/incidents/advisers.js -->
+<!-- @include js/incidents/investigation.js -->
+<!-- @include js/incidents/missions.js -->
+<!-- @include js/world/weather.js -->
+<!-- @include js/incidents/outcomes.js -->
+<!-- @include js/ui/phone-call.js -->
+<!-- @include js/ui/camera.js -->
+<!-- @include js/incidents/evacuation.js -->
+<!-- @include js/ui/panel.js -->
+<!-- @include js/ui/radar.js -->
+<!-- @include js/ui/input.js -->
+<!-- @include js/core/loop.js -->
+<!-- @include js/modes/tutorial.js -->
+<!-- @include js/modes/story.js -->
+<!-- @include js/modes/parliament.js -->
+<!-- @include js/modes/story-ending.js -->
+<!-- @include js/ui/setup-screen.js -->
+<!-- @include js/core/boot.js -->
+
+}
+</script>
+</body>
+</html>

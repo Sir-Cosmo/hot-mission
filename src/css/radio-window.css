@@ -1,0 +1,14 @@
+/* radio window */
+#rwin{position:absolute;left:12px;bottom:46px;width:min(440px,calc(100% - 24px));max-height:min(64%,560px);display:flex;flex-direction:column;background:#07140e;border:1px solid rgba(92,242,155,.55);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);z-index:6;overflow:hidden}
+#rwin[hidden]{display:none}
+.rwHead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line);background:#0a1d14;cursor:grab;touch-action:none;user-select:none}
+.rwHead b{font-family:var(--mono);font-weight:400;font-size:17px;color:var(--ph);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rwHead small{color:var(--dim);font-size:13px;white-space:nowrap}
+#rwX{margin-left:auto;background:none;border:1px solid var(--line);border-radius:9px;min-width:40px;min-height:40px;font-size:20px;line-height:1}
+.rlamp{flex:none;width:9px;height:9px;border-radius:50%;background:#18392a}#rwin.rx .rlamp{background:var(--ph);box-shadow:0 0 9px var(--ph)}
+.rwBody{overflow:auto;min-height:0}#rwin #radio{position:sticky;bottom:0;background:#0a1d14;border-top:1px solid var(--line)}
+#rbar{padding:0 12px 10px}#rbar:empty{display:none}
+#bRadio{width:100%;display:flex;align-items:center;gap:10px;background:#0a1d14;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;text-align:left;font-weight:600}
+#bRadio:hover{border-color:var(--ph)}#bRadio .rlamp{background:var(--ph);opacity:.5}#bRadio.new .rlamp{opacity:1;box-shadow:0 0 9px var(--ph)}#bRadio small{margin-left:auto;color:var(--dim);font-weight:400;font-size:13px}
+.lastrx{display:block;margin-top:3px;color:#dff7e8;font-style:italic}
+@media(min-width:901px){aside{overflow:hidden}#aTop{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}#aTop>.card{flex:none}#logCard{flex:none}#comms{height:clamp(140px,24vh,240px)}}
+@media(max-width:900px){#aTop{display:contents}#rwin{position:fixed;left:0;right:0;top:var(--band,50vh);bottom:0;width:auto;max-height:none;border-radius:14px 14px 0 0;border-bottom:0;z-index:7}.rwHead{cursor:default}}

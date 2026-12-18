@@ -1,0 +1,10 @@
+:root{color-scheme:dark;--bg:#05100b;--panel:#0b1c14;--panel2:#10261b;--line:#1f4431;--ink:#e2f8ea;--dim:#93baa3;--ph:#5cf29b;--hot:#ff5a4a;--mil:#7fdcff;--mono:'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Barlow Semi Condensed',system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+@media(max-width:900px){body{height:auto;min-height:100dvh;overflow:auto}}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ph);outline-offset:2px}
+@keyframes flash{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
