@@ -80,7 +80,6 @@ function place(a, plan, f) {
   a.wp = Math.max(1, p.wp);
   a.hdg = brg(plan[a.wp - 1], plan[a.wp]);
 }
-const isLong = f => !!f.long;
 function spawnOvf(f) {
   let o, d;
   for (let k = 0; k < 30; k++) {

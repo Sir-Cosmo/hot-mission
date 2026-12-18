@@ -217,8 +217,7 @@ function doScramble() {
     sup,
     booms: new Set(),
   };
-  const R = p.base.rwy,
-    cs = p.cs;
+  const cs = p.cs;
   f.stages = [
     { at: 0.12, fn: () => sfx.horn() },
     { at: 0.4, fn: () => sfx.spool() },

@@ -60,7 +60,7 @@ function freqTypo(f) {
 function startIncident(kind) {
   let a = null,
     zone = null,
-    report = '';
+    report;
   if (kind === 'hijackHostile' || kind === 'hijackNeg') {
     const zs = kind === 'hijackNeg' ? [APT.LSGG, APT.LSZH] : ZONES;
     const c = airlinerCand(
@@ -182,9 +182,7 @@ function startIncident(kind) {
     }
   } else if (kind === 'state') {
     const o = pick(FAR),
-      d = pick(FAR.filter(x => Math.abs(adiff(o.b, x.b)) >= 150)),
-      A = edgePt(o),
-      B = edgePt(d);
+      d = pick(FAR.filter(x => Math.abs(adiff(o.b, x.b)) >= 150));
     a = {
       id: uid++,
       kind: 'state',

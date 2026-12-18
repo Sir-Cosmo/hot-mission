@@ -241,7 +241,7 @@ const F35 = mkModel(
     [-7.2, 0.7, 0.55, -0.3],
   ],
   [8.0, 0, 0.12],
-  (both, F) => {
+  both => {
     both(
       [
         [0.9, 1.5, 0.1],
@@ -691,7 +691,7 @@ function drawQRA(c, w, h, C, el, ts) {
       return [xs + rx * Math.cos(a), y, rz * Math.sin(a)];
     });
   const open = clamp((t - T.door0) / (T.door1 - T.door0), 0, 1);
-  SHELTERS.forEach((xs, si) => {
+  SHELTERS.forEach(xs => {
     poly(arch(xs, 60, 8.6, 7.6), shade([22, 62, 43], lum));
     poly(arch(xs, 34, 8.2, 7.2), shade([34, 88, 62], lum));
     const op = arch(xs, 34, 6, 5.6);
@@ -832,7 +832,7 @@ function drawQRA(c, w, h, C, el, ts) {
   );
   camText(c, `${p.cs} · 2 × ${fType(p).short} · ${p.tails} · ${fmtT(t)}`, 10, h - 17, 11, 'left', '#a9d9bf');
 }
-function drawLiner(c, L, small, ts) {
+function drawLiner(c, L, small) {
   if (small) {
     c.fillStyle = '#8f9e96';
     c.beginPath();

@@ -224,6 +224,7 @@ function stepF(f, dt) {
       return true;
     })()
   ) {
+    // the escort ended: the check above already sent the pair home
   } else if (f.state === 'escort' && t && !t.gone) {
     const I = S.inc;
     if (I && !I.done && I.ac === t && S.t >= (f.nextStat || 0) && !I.pending) {

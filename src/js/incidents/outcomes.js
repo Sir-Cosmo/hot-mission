@@ -1,16 +1,16 @@
 /* ---------- career record (this browser only) ---------- */
-const CK = 'hotmission.career';
+const CK = SAVE + 'career';
 function career() {
   try {
     return JSON.parse(localStorage.getItem(CK)) || {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
 function saveCareer(c) {
   try {
     localStorage.setItem(CK, JSON.stringify(c));
-  } catch (e) {}
+  } catch {}
 }
 function careerLine(c) {
   if (!c.incidents) return '';
@@ -563,7 +563,7 @@ function showDebrief(I, code, pts, title, why, eye) {
   $('#cam').hidden = true;
   try {
     speechSynthesis.cancel();
-  } catch (e) {}
+  } catch {}
   $('#debBox').innerHTML = `<p class="note">Incident ${S.incN} · ${esc(I.ac.cs)}</p><h2>${esc(title)}</h2>
   <p class="pts ${pts < 0 ? 'neg' : 'pos'}">${pts > 0 ? '+' : ''}${pts}</p><p>${esc(why)}</p>
   ${I.parts && I.parts.length > 1 ? `<ul class="ledger">${I.parts.map(([w, d]) => `<li><span>${esc(w)}</span><b class="${d < 0 ? 'n' : 'p'}">${d > 0 ? '+' : ''}${d}</b></li>`).join('')}<li class="tot"><span>Points for this incident</span><b>${pts > 0 ? '+' : ''}${pts}</b></li></ul>` : ''}${eye ? `<p class="note">${esc(eye)}</p>` : ''}
@@ -621,17 +621,16 @@ function showReport(relieved) {
   S.modal = true;
   try {
     speechSynthesis.cancel();
-  } catch (e) {}
+  } catch {}
   if (!S.tut) careerShift();
   let best = null;
   try {
-    best = localStorage.getItem('hotmission.best');
+    best = localStorage.getItem(SAVE + 'best');
     best = best === null ? null : +best;
-  } catch (e) {}
+  } catch {}
   try {
-    if (!S.tut && S.results.length && (best === null || S.score > best))
-      localStorage.setItem('hotmission.best', S.score);
-  } catch (e) {}
+    if (!S.tut && S.results.length && (best === null || S.score > best)) localStorage.setItem(SAVE + 'best', S.score);
+  } catch {}
   const n = S.results.length,
     avg = n ? S.score / n : 0;
   const rank = relieved
@@ -673,12 +672,12 @@ $('#endShift').onclick = () => {
 };
 $('#rwX').onclick = closeRadio;
 {
-  const LK = 'hotmission.layout',
+  const LK = SAVE + 'layout',
     root = document.documentElement;
   let L = {};
   try {
     L = JSON.parse(localStorage.getItem(LK)) || {};
-  } catch (e) {}
+  } catch {}
   const apply = () => {
       root.style.setProperty('--aw', L.aw ? L.aw + 'px' : '');
       root.style.setProperty('--lh', L.lh ? L.lh + 'px' : '');
@@ -686,7 +685,7 @@ $('#rwX').onclick = closeRadio;
     save = () => {
       try {
         localStorage.setItem(LK, JSON.stringify(L));
-      } catch (e) {}
+      } catch {}
     };
   const maxW = () => Math.max(320, Math.min(760, innerWidth * 0.6)),
     setW = w => {

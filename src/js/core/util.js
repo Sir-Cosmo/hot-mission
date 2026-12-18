@@ -1,3 +1,7 @@
+/* ---------- helpers ---------- */
+// saved games live in the browser under names starting with SAVE; the preview of the
+// development branch (sir-cosmo.github.io/hot-mission/dev/) keeps its own, apart from the real game
+const SAVE = /^\/hot-mission\/dev\//.test(location.pathname) ? 'hotmission-dev.' : 'hotmission.';
 const $ = s => document.querySelector(s);
 const esc = v =>
   String(v ?? '').replace(

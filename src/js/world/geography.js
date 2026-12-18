@@ -1,3 +1,4 @@
+/* ---------- map: border, cantons, neighbours and lakes ---------- */
 const toPts = r => r.map(p => P(p[0], p[1]));
 const BORDER = MAPRAW.border.map(toPts),
   CANT = MAPRAW.cant.map(toPts),
@@ -110,7 +111,6 @@ const NAV = [
   ['INN', 'Innsbruck', 11.402, 47.23, 'AT'],
   ['RTT', 'Rattenberg', 11.94, 47.431, 'AT'],
 ].map(([id, name, lon, lat, cc]) => mk({ id, name, lon, lat, cc, nav: true }));
-const NAVID = Object.fromEntries(NAV.map(n => [n.id, n]));
 const AIRPORTS = [
   {
     id: 'LSZH',

@@ -505,7 +505,7 @@ function tutEnd(setup) {
     S.modal = true;
     try {
       speechSynthesis.cancel();
-    } catch (e) {}
+    } catch {}
     endCall('silent');
     for (const id of ['#deb', '#scr', '#ho', '#cam']) $(id).hidden = true;
     S.cam = null;

@@ -1,5 +1,5 @@
 /* ---------- story mode: fifteen days, one Mirage pair to start, parliament pays for the rest ---------- */
-const STK = 'hotmission.story';
+const STK = SAVE + 'story';
 let ST = null;
 const STORY_KINDS = [
   'wrongfreq',
@@ -249,7 +249,7 @@ function stLoad() {
     o.rec = o.rec || { noise: 0, fals: 0, saved: 0, failed: 0 };
     o.spent = o.spent || [];
     return o;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -257,7 +257,7 @@ function stSave() {
   if (!ST) return;
   try {
     localStorage.setItem(STK, JSON.stringify(ST));
-  } catch (e) {}
+  } catch {}
 }
 function stNew() {
   ST = {
@@ -489,7 +489,7 @@ function stShow(html, wide) {
   S.run = false;
   try {
     speechSynthesis.cancel();
-  } catch (e) {}
+  } catch {}
   endCall('silent');
   $('#intro').hidden = true;
   $('#scr').hidden = true;

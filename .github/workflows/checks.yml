@@ -1,0 +1,44 @@
+# Runs on every push to main or development and on every pull request.
+name: Checks
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: index.html is built from src/
+        run: npm run check
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Play every mode with the test bot
+        run: npm test
+
+  # For pull requests: does the game still play exactly like main? A difference is expected
+  # when the pull request changes gameplay, so this never blocks a merge; read it as a report.
+  same-as-main:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: git fetch origin main
+      - name: Replay the same shifts on main and on this branch
+        run: node tests/compare.mjs origin/main

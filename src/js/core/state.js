@@ -101,12 +101,12 @@ const DEF_KINDS = {
   tense: KIND_INFO.filter(k => k[2] !== 1).map(k => k[0]),
   war: KIND_INFO.map(k => k[0]),
 };
-const SK = 'hotmission.setup';
+const SK = SAVE + 'setup';
 const SET = (() => {
   let o = {};
   try {
     o = JSON.parse(localStorage.getItem(SK)) || {};
-  } catch (e) {}
+  } catch {}
   const lvl = LEVELS[o.lvl] ? o.lvl : 'tense',
     kinds = Array.isArray(o.kinds) ? o.kinds.filter(k => KIND_INFO.some(x => x[0] === k)) : DEF_KINDS[lvl];
   if (o.ver !== 2 && kinds.length) kinds.push('fa', 'live', 'req');
@@ -123,17 +123,13 @@ const SET = (() => {
 const saveSet = () => {
   try {
     localStorage.setItem(SK, JSON.stringify(SET));
-  } catch (e) {}
+  } catch {}
 };
 if (!['free', 'story'].includes(SET.mode)) SET.mode = 'free';
 // the rules of the shift being played: free play takes them from the setup screen, story mode from the campaign, the tutorial sets its own
 const G = { lvl: SET.lvl, kinds: SET.kinds.slice(), wx: SET.wx, start: SET.start, story: null };
 const isEnemy = k => typeof k === 'string' && k.startsWith('enemy');
 const hourNow = () => Math.floor(S.t / 3600) % 24;
-const isNight = () => {
-  const h = hourNow();
-  return h >= 23 || h < 6;
-};
 
 /* ---------- state ---------- */
 const S = {

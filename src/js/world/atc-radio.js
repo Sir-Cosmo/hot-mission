@@ -239,7 +239,6 @@ function talk(a) {
   }
   if (!a.dct && a.wp < a.route.length - 2 && a.route[a.wp + 1].nav && r < 90 && Math.random() < 0.004) {
     a.dct = true;
-    const skip = a.route[a.wp];
     a.route.splice(a.wp, 1);
     clr(a, `proceed direct ${a.route[a.wp].id}`, `Direct ${a.route[a.wp].id}`);
     return;

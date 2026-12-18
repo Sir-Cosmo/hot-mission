@@ -19,7 +19,7 @@ const PH = '92,242,155',
 const sweepOn = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fitK = () => Math.min(W / 200, H / 132);
 const scale = () => fitK() * S.view.z;
-function drawRoute(a, X, Y, k) {
+function drawRoute(a, X, Y) {
   if (!a || a.isF || a.gone || !a.plan) return;
   const pl = a.plan,
     onPlan = a.route === pl && a.mode === 'route',

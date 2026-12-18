@@ -235,26 +235,28 @@ function startSearch() {
     S.ac.push(a);
     return a;
   };
-  const tgt = c.rega
-    ? mkP({
-        x: c.c.x + rnd(-4, 4),
-        y: c.c.y + rnd(-4, 4),
-        hdg: rnd(40, 100),
-        gs: rnd(14, 19),
-        cspd: 16,
-        real: true,
-        beh: 'drift',
-      })
-    : mkP({
-        x: c.c.x + rnd(-4, 4),
-        y: c.c.y + rnd(-4, 4),
-        hdg: rnd(0, 360),
-        gs: rnd(90, 100),
-        cspd: 95,
-        real: true,
-        beh: 'circle',
-        turn: pick([-1.6, 1.6]),
-      });
+  // the real target, then the decoys
+  if (c.rega)
+    mkP({
+      x: c.c.x + rnd(-4, 4),
+      y: c.c.y + rnd(-4, 4),
+      hdg: rnd(40, 100),
+      gs: rnd(14, 19),
+      cspd: 16,
+      real: true,
+      beh: 'drift',
+    });
+  else
+    mkP({
+      x: c.c.x + rnd(-4, 4),
+      y: c.c.y + rnd(-4, 4),
+      hdg: rnd(0, 360),
+      gs: rnd(90, 100),
+      cspd: 95,
+      real: true,
+      beh: 'circle',
+      turn: pick([-1.6, 1.6]),
+    });
   for (let i = 0; i < 3; i++)
     mkP({
       x: c.c.x + rnd(-6, 6),

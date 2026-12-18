@@ -1,0 +1,60 @@
+# Publishes the game to GitHub Pages:
+#   https://sir-cosmo.github.io/hot-mission/       the game from main (what players get)
+#   https://sir-cosmo.github.io/hot-mission/dev/   the game from development (for testing)
+#
+# Needs Settings → Pages → Build and deployment → Source: "GitHub Actions". Until then,
+# Pages keeps publishing main the old way and this workflow changes nothing.
+#
+# Pages only accepts deployments from main, so a push to development asks this workflow
+# to run again on main, which then publishes both branches together.
+name: Publish to GitHub Pages
+on:
+  push:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  rerun-on-main:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "main does not have this workflow yet"
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Put both games together
+        run: |
+          mkdir -p _site/dev
+          git show origin/main:index.html > _site/index.html
+          if git rev-parse --verify -q origin/development >/dev/null; then
+            git show origin/development:index.html > _site/dev/index.html
+          else
+            rm -r _site/dev
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

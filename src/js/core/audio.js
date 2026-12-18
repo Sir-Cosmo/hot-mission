@@ -14,14 +14,14 @@ function AC() {
     }
     if (SND.ctx.state === 'suspended') SND.ctx.resume().catch(() => {});
     return SND.ctx;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
 function unlock() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
-  } catch (e) {}
+  } catch {}
   const c = AC();
   if (c && !SND.unlocked) {
     try {
@@ -31,7 +31,7 @@ function unlock() {
       s.connect(c.destination);
       s.start(0);
       SND.unlocked = true;
-    } catch (e) {}
+    } catch {}
   }
   setTimeout(sndState, 150);
 }
@@ -63,7 +63,7 @@ function tone(f, d, o = {}) {
     g.connect(SND.master);
     osc.start(t);
     osc.stop(t + d + 0.1);
-  } catch (e) {}
+  } catch {}
 }
 function noise(d, o = {}) {
   const c = AC();
@@ -96,7 +96,7 @@ function noise(d, o = {}) {
     g.connect(SND.master);
     s.start(t);
     s.stop(t + d + 0.1);
-  } catch (e) {}
+  } catch {}
 }
 const sfx = {
   click: () => tone(2200, 0.025, { type: 'square', v: 0.03 }),
@@ -169,13 +169,13 @@ let voices = [];
 const loadVoices = () => {
   try {
     voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  } catch (e) {}
+  } catch {}
 };
 if ('speechSynthesis' in window) {
   loadVoices();
   try {
     speechSynthesis.onvoiceschanged = loadVoices;
-  } catch (e) {}
+  } catch {}
 }
 const NATO = {
   A: 'Alfa',
@@ -270,7 +270,7 @@ function speak(txt, role, o = {}) {
       };
     }
     q.speak(u);
-  } catch (e) {}
+  } catch {}
 }
 function ambient(cls, who, txt, a) {
   // background radio: each pilot keeps a voice of their own, each ATC unit too
@@ -298,7 +298,7 @@ $('#snd').onclick = () => {
   } else
     try {
       speechSynthesis.cancel();
-    } catch (e) {}
+    } catch {}
   sndState();
 };
 function syncVox() {
@@ -309,7 +309,7 @@ function syncVox() {
   if (!SND.voice)
     try {
       speechSynthesis.cancel();
-    } catch (e) {}
+    } catch {}
 }
 $('#vox').onclick = () => {
   SET.vox = SET.vox === 'all' ? 'ops' : SET.vox === 'ops' ? 'off' : 'all';

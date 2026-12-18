@@ -159,6 +159,7 @@ document.addEventListener('keydown', e => {
     select(I.ac);
     centerOn(I.ac);
   } else if (known && settledCode(I) && k !== 'd') {
+    // a settled case: of the case keys, only D (close the case) still works
   } else if (known && k === 's') openScramble();
   else if (known && k === 'w') signals();
   else if (known && k === 'f') flares();
