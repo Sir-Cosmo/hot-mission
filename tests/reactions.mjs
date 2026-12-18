@@ -54,9 +54,14 @@ async function intercept({ page, E }, kind, force) {
   await E("HM.startIncident('enemyRecon')");
   await E('HM.ff(5)');
   report((await E('HM.openIncs().length')) === 2, 'two contacts open at once');
+  report(
+    await E('HM.openIncs().every(I=>HM.hotTrack(I.ac)===["7500","7600","7700"].includes(I.ac.sqk))'),
+    'a new case stays green unless it squawks an emergency code',
+  );
   await E('HM.select(HM.openIncs()[1].ac)');
   await advance(page, 400);
   report((await E('HM.S.focus.kind')) === 'enemyRecon', 'selecting a track switches the case panel');
+  report(await E('HM.hotTrack(HM.S.focus.ac)'), '… and turns red once opened');
   await E('HM.select(HM.openIncs()[0].ac)');
   await advance(page, 400);
   report((await E("document.querySelectorAll('.ctab').length")) === 2, 'a tab for each contact you have looked at');

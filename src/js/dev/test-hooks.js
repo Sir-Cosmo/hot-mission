@@ -51,6 +51,7 @@ window.HM = {
   pairOptions,
   demand,
   fI,
+  hotTrack,
   // run the simulation for `sec` game seconds in the same 0.25 s steps the game loop uses (only while the
   // game itself would run: not paused by a dialog), then refresh the panels once
   ff(sec) {

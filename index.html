@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hot Mission: Swiss air policing</title>
-<meta name="claude:search" content="A full-screen radar game set over Switzerland: airline and light-aircraft traffic flies real routes across a green air-defence display. Spot the track that turns red, call it on the guard frequency, scramble fighters, signal, fire flares and, only with authorization, order a shoot-down; a debrief shows what was really happening. A story mode builds an air force over fifteen days through parliament votes, and a tutorial teaches the basics. Resembles an air defence or air traffic control simulator.">
+<meta name="claude:search" content="A full-screen radar game set over Switzerland: airline and light-aircraft traffic flies real routes across a green air-defence display. Listen to the frequency to spot the track in trouble, call it on the guard frequency, scramble fighters, signal, fire flares and, only with authorization, order a shoot-down; a debrief shows what was really happening. A story mode builds an air force over fifteen days through parliament votes, and a tutorial teaches the basics. Resembles an air defence or air traffic control simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -659,7 +659,7 @@ main {
   </div>
   <div class="legend">
     <span><i style="background:var(--ph)"></i>Civil</span>
-    <span><i style="background:var(--hot)"></i>Not following ATC</span>
+    <span><i style="background:var(--hot)"></i>Emergency squawk or your case</span>
     <span><i style="background:var(--mil)"></i>Swiss Air Force</span>
     <span><i style="border:1px dashed #fff"></i>Filed route</span>
     <span><i style="border:1px dashed var(--hot)"></i>Protected area</span>
@@ -2999,11 +2999,11 @@ select {
       <summary>How to play</summary>
       <ul>
         <li><b>Click any aircraft</b> to see its filed route and every radio call it has made, and to call it on <b>Guard 121.5</b>.</li>
-        <li>Now and then a track quietly stops following air traffic control and <b style="color:var(--hot)">turns red</b>. Spot it yourself, or wait until <b>Swiss Radar phones you</b> about it — spotting it first earns a bonus.</li>
-        <li>Click the red track to act: guard call, <b>scramble fighters</b>, signals, flares and — as a last resort — <b>give the order to fire</b> or <b>fire a ground-to-air missile</b>. You can always fire, but without permission it is your decision alone: a small penalty if it was a real threat, a heavy one if it was not. If they answer on 121.5, you can <b>talk</b> to them.</li>
+        <li>Now and then a track quietly stops following air traffic control. It stays green on the scope: it only <b style="color:var(--hot)">turns red</b> when it squawks an emergency code (7500 hijack, 7600 radio failure, 7700 emergency), or once it is your case. To <b>spot it yourself</b>, listen to the frequency (switch the log to <b>All radio</b>): a controller calling a flight and getting <i>no reply</i> is your clue. Otherwise <b>Swiss Radar phones you</b> about it — spotting it first earns a bonus.</li>
+        <li>Click the track to act: guard call, <b>scramble fighters</b>, signals, flares and — as a last resort — <b>give the order to fire</b> or <b>fire a ground-to-air missile</b>. You can always fire, but without permission it is your decision alone: a small penalty if it was a real threat, a heavy one if it was not. If they answer on 121.5, you can <b>talk</b> to them.</li>
         <li>You can <b>brief the Head of DDPS</b> (or, for enemy aircraft, the Air Force commander) at any time. Once briefed, <b>ask for permission</b> to use force: the decision comes fast, but it is only granted when every condition is met. Briefing is free — unless the case turns out to be harmless (a false alarm or a radio problem): then it costs 2 trust.</li>
         <li>Sure it is <b>not a threat</b> — only a radio failure, say? <b>Brief and hand it over</b> to Swiss Radar, the next controller across the border or the neighbouring country's air defence. Hand over the wrong aircraft and it comes back to you.</li>
-        <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
+        <li>Not every case is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
         <li>Click a <b>protected area</b> (Bern, Zurich, Geneva, the nuclear plants) to <b>order an evacuation</b>. The police need about four minutes. It pays off when a hijacked or attacking aircraft is really heading there — an evacuation for nothing costs points and trust.</li>
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
         <li><b>More than one contact</b> can be open at once — two, or three on Brink of war. Each gets a tab in the side panel; click one to work on it. One pair cannot be in two places: you can pull a pair off one contact for another, but that case is then left without fighters.</li>
@@ -6630,7 +6630,8 @@ function startIncident(kind) {
     shadow: false,
     armed: null,
     pending: 0,
-    nextCall: S.t + rnd(35, 60),
+    // the first unanswered call comes early: on the frequency it is the clue to spot the track before the phone rings
+    nextCall: S.t + (S.tut ? rnd(35, 60) : rnd(8, 18)),
     noticed: false,
   });
   S.incs.push(I);
@@ -6852,6 +6853,13 @@ function act(txt) {
 const I_ = () => (S.inc && !S.inc.done ? S.inc : null);
 const openIncs = () => S.incs.filter(I => !I.done);
 const incOf = a => (a ? S.incs.find(I => I.ac === a && !I.done) || null : null);
+// a case's track turns red only when it squawks an emergency code, or once you know about it
+// (opened, engaged, or Swiss Radar called): before that, the clue is on the frequency
+const EMERG = ['7500', '7600', '7700'];
+const hotTrack = a => {
+  const I = incOf(a);
+  return !!I && (EMERG.includes(a.sqk) || I.noticed || I.engaged || !!I.calledAt);
+};
 const fI = () => (S.focus && !S.focus.done ? S.focus : null);
 const milTargets = () => [
   ...new Set(
@@ -13462,7 +13470,7 @@ function draw(ts) {
       y = Y(a);
     if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
     const sel = a === S.sel,
-      red = a.inc && !!incOf(a),
+      red = a.inc && hotTrack(a),
       ident = a.ident > S.t;
     let br = 1;
     if (sw != null) {
@@ -13531,7 +13539,7 @@ function draw(ts) {
       const l1 = (a.hidden ? 'UNKNOWN' : a.cs) + (ident ? ' ID' : ''),
         l2 =
           `${String(Math.round(a.alt / 100)).padStart(3, '0')}${a.vs > 300 ? '↑' : a.vs < -300 ? '↓' : ' '}${Math.round(a.gs)}` +
-          (['7500', '7600', '7700'].includes(a.sqk) ? ' ' + a.sqk : '');
+          (EMERG.includes(a.sqk) ? ' ' + a.sqk : '');
       label(x, y, [l1, l2], sel && !red ? '#fff' : red ? '#ff6a5c' : `rgba(${PH},${Math.max(0.6, br)})`, boxes, sel);
     }
   }
@@ -14034,7 +14042,7 @@ const TUT = [
     speed: 1,
     title: 'Spot it yourself',
     text: () =>
-      'Nobody calls this time. A track near Zurich has turned red — it is in the yellow circle. Tap it. Opening a track before Swiss Radar calls earns +20.',
+      'Nobody calls this time. Something is wrong with a track near Zurich — it is in the yellow circle. In a real shift a track like this stays green until Swiss Radar calls you (or it squawks 7500, 7600 or 7700): to spot it first, watch the log on All radio for calls that get no reply. Tap it. Opening a track before Swiss Radar calls earns +20.',
     enter: () => {
       tutInc('faGlider', I => {
         I.callAt = 1e9;

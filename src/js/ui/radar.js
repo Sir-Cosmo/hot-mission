@@ -432,7 +432,7 @@ function draw(ts) {
       y = Y(a);
     if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
     const sel = a === S.sel,
-      red = a.inc && !!incOf(a),
+      red = a.inc && hotTrack(a),
       ident = a.ident > S.t;
     let br = 1;
     if (sw != null) {
@@ -501,7 +501,7 @@ function draw(ts) {
       const l1 = (a.hidden ? 'UNKNOWN' : a.cs) + (ident ? ' ID' : ''),
         l2 =
           `${String(Math.round(a.alt / 100)).padStart(3, '0')}${a.vs > 300 ? '↑' : a.vs < -300 ? '↓' : ' '}${Math.round(a.gs)}` +
-          (['7500', '7600', '7700'].includes(a.sqk) ? ' ' + a.sqk : '');
+          (EMERG.includes(a.sqk) ? ' ' + a.sqk : '');
       label(x, y, [l1, l2], sel && !red ? '#fff' : red ? '#ff6a5c' : `rgba(${PH},${Math.max(0.6, br)})`, boxes, sel);
     }
   }

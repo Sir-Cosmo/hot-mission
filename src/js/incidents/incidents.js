@@ -250,7 +250,8 @@ function startIncident(kind) {
     shadow: false,
     armed: null,
     pending: 0,
-    nextCall: S.t + rnd(35, 60),
+    // the first unanswered call comes early: on the frequency it is the clue to spot the track before the phone rings
+    nextCall: S.t + (S.tut ? rnd(35, 60) : rnd(8, 18)),
     noticed: false,
   });
   S.incs.push(I);
@@ -472,6 +473,13 @@ function act(txt) {
 const I_ = () => (S.inc && !S.inc.done ? S.inc : null);
 const openIncs = () => S.incs.filter(I => !I.done);
 const incOf = a => (a ? S.incs.find(I => I.ac === a && !I.done) || null : null);
+// a case's track turns red only when it squawks an emergency code, or once you know about it
+// (opened, engaged, or Swiss Radar called): before that, the clue is on the frequency
+const EMERG = ['7500', '7600', '7700'];
+const hotTrack = a => {
+  const I = incOf(a);
+  return !!I && (EMERG.includes(a.sqk) || I.noticed || I.engaged || !!I.calledAt);
+};
 const fI = () => (S.focus && !S.focus.done ? S.focus : null);
 const milTargets = () => [
   ...new Set(

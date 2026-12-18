@@ -165,7 +165,7 @@ const TUT = [
     speed: 1,
     title: 'Spot it yourself',
     text: () =>
-      'Nobody calls this time. A track near Zurich has turned red — it is in the yellow circle. Tap it. Opening a track before Swiss Radar calls earns +20.',
+      'Nobody calls this time. Something is wrong with a track near Zurich — it is in the yellow circle. In a real shift a track like this stays green until Swiss Radar calls you (or it squawks 7500, 7600 or 7700): to spot it first, watch the log on All radio for calls that get no reply. Tap it. Opening a track before Swiss Radar calls earns +20.',
     enter: () => {
       tutInc('faGlider', I => {
         I.callAt = 1e9;
