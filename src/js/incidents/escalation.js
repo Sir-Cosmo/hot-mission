@@ -112,12 +112,13 @@ function onIntercept(f) {
       settle(I, 'intercept', 'The crew saw the fighters and is back on the radio.');
       later(8, () => resolve('intercept', I));
     });
+  reactOnIntercept(I, f);
   buildInc();
   renderTrack();
 }
 function signals() {
   const I = I_();
-  if (!I || !I.icpt || I.sig || I.pending || !I.f || I.f.state !== 'escort') return;
+  if (!I || !I.icpt || I.sig || I.pending || !I.f || I.f.state !== 'escort' || I.f.far) return;
   const a = I.ac,
     f = I.f;
   I.pending = 1;
@@ -166,6 +167,8 @@ function signals() {
       mil(f, `Aircraft rocks wings — complying. Escorting to ${apt.name}.`);
       act(`The crew rocked wings and followed. Escort to ${apt.name}.`);
       sfx.chime();
+    } else if (k === 'hijackHostile' && roll('feint', 0.4)) {
+      feint(I, f);
     } else {
       I.sig = -1;
       mil(f, 'No reaction. Holding course.');
@@ -177,7 +180,7 @@ function signals() {
 }
 function flares() {
   const I = I_();
-  if (!I || I.sig !== -1 || I.flr || I.pending || !I.f || I.f.state !== 'escort') return;
+  if (!I || I.sig !== -1 || I.flr || I.pending || !I.f || I.f.state !== 'escort' || I.f.far) return;
   const a = I.ac,
     f = I.f;
   I.pending = 1;
@@ -461,8 +464,8 @@ function fire(src) {
         ? `Ordered ${f.pair.cs} to fire.`
         : `Ordered ${f.pair.cs} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500 });
-    f.state = 'rtb';
+    S.missiles.push({ x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500, src: 'f' });
+    if (I.kind !== 'enemyStrike') f.state = 'rtb';
   } else {
     const g = inGbad(a);
     if (!g) return;
@@ -482,8 +485,8 @@ function fire(src) {
     act(
       ok ? `Ordered ${g.name} to fire.` : `Ordered ${g.name} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200 });
-    if (I.f && I.f.state === 'escort') I.f.state = 'rtb';
+    S.missiles.push({ x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200, src: 'g' });
+    if (I.f && I.f.state === 'escort' && I.kind !== 'enemyStrike') I.f.state = 'rtb';
   }
   sfx.launch();
   buildInc();
@@ -494,19 +497,20 @@ function hit(a) {
   const pl = placeDesc(a);
   sfx.boom();
   log('bad', 'Operations', `Track ${a.cs} lost ${pl.txt}.`, true);
-  const I = S.inc;
-  if (I && I.ac === a && !I.done) {
-    I.where = pl;
-    act(`Track lost ${pl.txt}.`);
-    resolve(
-      I.bombed
-        ? 'shotAfter'
-        : ['hijackHostile', 'enemyStrike', 'enemyRecon'].includes(I.kind)
-          ? 'shot'
-          : I.kind === 'faBalloon'
-            ? 'shotBalloon'
-            : 'shotInnocent',
-      I,
-    );
-  }
+  const I = incOf(a);
+  if (I) withInc(I, () => hitInc(I, pl));
+}
+function hitInc(I, pl) {
+  I.where = pl;
+  act(`Track lost ${pl.txt}.`);
+  resolve(
+    I.bombed
+      ? 'shotAfter'
+      : ['hijackHostile', 'enemyStrike', 'enemyRecon'].includes(I.kind)
+        ? 'shot'
+        : I.kind === 'faBalloon'
+          ? 'shotBalloon'
+          : 'shotInnocent',
+    I,
+  );
 }

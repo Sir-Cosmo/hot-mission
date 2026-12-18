@@ -59,10 +59,9 @@ function callText(I) {
 }
 function startCall(I, txt, sub, who) {
   if (S.call) {
-    if (txt)
-      later(8, () => {
-        if (!I.done) startCall(I, txt, sub, who);
-      });
+    later(8, () => {
+      if (!I.done && (txt || !(I.engaged || I.settled))) startCall(I, txt, sub, who);
+    });
     return;
   }
   S.call = { I, txt: txt || callText(I), sub: sub || 'Zurich ACC supervisor', who: who || 'Swiss Radar' };
@@ -84,6 +83,9 @@ function startCall(I, txt, sub, who) {
 function answerCall() {
   const C = S.call;
   if (!C) return;
+  withInc(C.I, () => answerCallFor(C));
+}
+function answerCallFor(C) {
   clearInterval(ringT);
   clearTimeout(callTO);
   const I = C.I;
@@ -111,6 +113,9 @@ function answerCall() {
 function endCall(how) {
   const C = S.call;
   if (!C) return;
+  withInc(C.I, () => endCallFor(C, how));
+}
+function endCallFor(C, how) {
   clearInterval(ringT);
   clearTimeout(callTO);
   S.call = null;

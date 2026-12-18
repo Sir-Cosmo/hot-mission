@@ -89,10 +89,10 @@ function zoneAt(e) {
     y = e.clientY - r.top,
     k = scale(),
     V = S.view,
-    tz = S.inc && !S.inc.done && S.inc.zone && S.inc.zone.mil ? S.inc.zone : null;
+    tzs = milTargets();
   let best = null,
     bd = 1e9;
-  for (const z of [...ZONES, ...(tz ? [tz] : [])]) {
+  for (const z of [...ZONES, ...tzs]) {
     const zx = W / 2 + (z.x - V.x) * k,
       zy = H / 2 - (z.y - V.y) * k,
       d = Math.hypot(zx - x, zy - y),

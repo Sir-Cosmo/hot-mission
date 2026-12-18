@@ -125,6 +125,9 @@ function newShift(cfg) {
   S.zsel = null;
   S.evArm = null;
   S.inc = null;
+  S.incs = [];
+  S.focus = null;
+  S.debQ = [];
   S.incN = 0;
   S.shiftSaved = false;
   S.lastKinds = [];

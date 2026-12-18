@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "node build.mjs --check",
-    "test": "node build.mjs --test && node tests/smoke.mjs",
+    "test": "node build.mjs --test && node tests/reactions.mjs && node tests/smoke.mjs",
     "compare": "node tests/compare.mjs",
     "lint": "node tests/lint.mjs",
     "format": "prettier --write .",

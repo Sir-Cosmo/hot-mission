@@ -233,6 +233,7 @@ function startIncident(kind) {
     } else report = `${a.cs} not answering for ${ri(3, 5)} minutes.`;
   }
   a.inc = true;
+  const pf = S.focus && !S.focus.done ? S.focus : null;
   const I = (S.inc = {
     kind,
     ac: a,
@@ -252,6 +253,7 @@ function startIncident(kind) {
     nextCall: S.t + rnd(35, 60),
     noticed: false,
   });
+  S.incs.push(I);
   S.incN++;
   S.lastKinds.push(kind);
   clues(I);
@@ -301,6 +303,11 @@ function startIncident(kind) {
     });
   if (kind === 'wrongfreq') I.selfFix = S.t + ri(360, 460);
   $('#incCount').textContent = S.incN;
+  if (pf) S.inc = pf;
+  else focusInc(I);
+  // while this one is open, another contact may turn up
+  if (!S.tut) S.nextInc = S.t + rnd(...LEVELS[G.lvl].overlap);
+  missionChip();
 }
 function clues(I) {
   // what the radio history shows for an aircraft that has gone quiet
@@ -451,13 +458,51 @@ const UNANSWERED = [
   T => `${T}, if you read, squawk ident.`,
   T => `${T}, Swiss Radar, radio check.`,
 ];
+// a timer belongs to the case that was current when it was set, and runs with that case current again
 function later(s, fn) {
-  S.events.push({ t: S.t + s, fn });
+  S.events.push({ t: S.t + s, fn, inc: S.inc });
 }
 function act(txt) {
   S.inc && !S.inc.done && S.inc.acts.push({ t: S.t, txt });
 }
+// Several contacts can be open at once. S.incs holds them (closed ones stay until their debrief is
+// dismissed). S.focus is the contact on the panel: the buttons and keys act on it. S.inc is the
+// current case: normally the focus, but code that runs for one particular case (its timers, its
+// fighters, its missiles) runs inside withInc(I, …), so S.inc and I_() mean that case.
 const I_ = () => (S.inc && !S.inc.done ? S.inc : null);
+const openIncs = () => S.incs.filter(I => !I.done);
+const incOf = a => (a ? S.incs.find(I => I.ac === a && !I.done) || null : null);
+const fI = () => (S.focus && !S.focus.done ? S.focus : null);
+const milTargets = () => [
+  ...new Set(
+    openIncs()
+      .map(I => I.zone)
+      .filter(z => z && z.mil),
+  ),
+];
+function withInc(I, fn) {
+  const prev = S.inc,
+    pf = S.focus;
+  S.inc = I;
+  try {
+    return fn();
+  } finally {
+    S.inc = S.focus !== pf ? S.focus : prev;
+  }
+}
+function focusInc(I) {
+  S.focus = I;
+  S.inc = I;
+}
+// a closed case leaves the list once its debrief is dismissed; the panel moves on to another open contact
+function dropInc(I) {
+  S.incs = S.incs.filter(x => x !== I);
+  if (S.focus === I) {
+    const next = openIncs().find(x => x.noticed || x.engaged) || null;
+    focusInc(next);
+  } else S.inc = S.focus;
+  missionChip();
+}
 function threatInfo(I) {
   const a = I.ac;
   let best = null;
@@ -503,6 +548,7 @@ function bombDrop(I) {
 function watchIncident(I) {
   const a = I.ac;
   if (a.gone) return;
+  watchReactions(I);
   const en = isEnemy(I.kind);
   if (!I.called && S.t >= I.callAt) {
     I.called = true;
@@ -617,6 +663,7 @@ function watchIncident(I) {
     ].includes(I.kind)
   ) {
     if (!I.outAt) I.outAt = S.t;
+    if (probeReturn(I)) return;
     if (S.t - I.outAt > (en ? 40 : 90))
       resolve(I.kind === 'enemyProbe' && I.sig === 2 ? 'escortedOut' : isFA(I.kind) ? 'selfFalse' : 'left', I);
   } else I.outAt = 0;
@@ -632,17 +679,22 @@ function endOfRoute(I) {
 function engage() {
   const I = I_();
   if (!I) return;
-  if (!I.engaged) {
-    I.engaged = true;
-    const b = $('#mission');
-    b.hidden = false;
-  }
-  $('#mission').textContent = `Mission: ${I.ac.hidden ? 'unknown' : I.ac.cs}`;
+  I.engaged = true;
+  missionChip();
+}
+const engagedIncs = () => openIncs().filter(I => I.engaged);
+function missionChip() {
+  const L = engagedIncs(),
+    b = $('#mission');
+  b.hidden = !L.length;
+  if (L.length === 1) b.textContent = `Mission: ${L[0].ac.hidden ? 'unknown' : L[0].ac.cs}`;
+  else if (L.length) b.textContent = `${L.length} missions`;
+  renderTabs();
 }
 $('#mission').onclick = () => {
-  const I = I_();
-  if (I) {
-    select(I.ac);
-    centerOn(I.ac);
-  }
+  const L = engagedIncs();
+  if (!L.length) return;
+  const I = L[(L.indexOf(fI()) + 1) % L.length];
+  select(I.ac);
+  centerOn(I.ac);
 };

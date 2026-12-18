@@ -6,6 +6,8 @@ const LEVELS = {
     desc: 'Like a normal year: mostly radio trouble and lost pilots. Hijacks are almost unheard of.',
     gap: [160, 320],
     first: [80, 140],
+    most: 2,
+    overlap: [420, 900],
     force: false,
     w: {
       wrongfreq: 40,
@@ -32,6 +34,8 @@ const LEVELS = {
     desc: 'A hot mission every few minutes, with the odd hijack to keep you sharp.',
     gap: [90, 200],
     first: [70, 120],
+    most: 2,
+    overlap: [160, 420],
     force: true,
     w: {
       wrongfreq: 22,
@@ -58,6 +62,8 @@ const LEVELS = {
     desc: 'Incidents come thick and fast. Foreign fighters, spy drones and strike aircraft cross the border. Higher readiness: a pair on patrol and more ground air defence.',
     gap: [45, 110],
     first: [35, 60],
+    most: 3,
+    overlap: [80, 220],
     force: true,
     w: {
       wrongfreq: 7,
@@ -143,6 +149,8 @@ const S = {
   events: [],
   sel: null,
   inc: null,
+  incs: [],
+  focus: null,
   incN: 0,
   lastKinds: [],
   nextInc: 0,

@@ -47,6 +47,9 @@ function select(o) {
   S.sel = o;
   if (o) S.zsel = null;
   if (o) sfx.click();
+  // picking a contact's track brings that case onto the panel
+  const J = incOf(o);
+  if (J) focusInc(J);
   const I = I_();
   if (I && o === I.ac && !I.noticed) {
     I.noticed = true;
@@ -93,8 +96,59 @@ function qraState(f, a) {
         : 0;
   return { idx, frac, closure, eta };
 }
+// one tab per known open contact, so you can see them all and switch between them
+let tabSig = '';
+function tabState(I) {
+  const f = I.f,
+    th = !settledCode(I) && !I.bombed ? threatInfo(I) : null;
+  if (settledCode(I)) return ['ok', 'solved — close it', ''];
+  if (th && th.z !== CTR) return ['bad', `→ ${th.z.short} ${mmss(th.eta)}`, 'hot'];
+  if (I.bombed) return ['bad', 'bombs fell — escaping', 'hot'];
+  if (f && f.state === 'escort') return ['run', 'fighters alongside', ''];
+  if (f && (f.state === 'dash' || f.state === 'launch')) return ['run', 'fighters on the way', ''];
+  if (!I.noticed) return ['bad', 'not opened yet', 'hot'];
+  return ['', 'open', ''];
+}
+function renderTabs() {
+  const el = $('#tabs');
+  if (!el) return;
+  const L = openIncs().filter(I => I.noticed || I.engaged || I.calledAt);
+  if (L.length < 2 || S.tut) {
+    el.hidden = true;
+    tabSig = '';
+    return;
+  }
+  el.hidden = false;
+  const sig = L.map(I => `${I.ac.id}${I === S.focus ? '*' : ''}`).join() + '|' + (S.sel && S.sel.id);
+  if (sig !== tabSig) {
+    tabSig = sig;
+    el.innerHTML = L.map(
+      (I, i) =>
+        `<button class="ctab${I === S.focus && S.sel === I.ac ? ' on' : ''}" data-c="${i}"><span class="dot"></span><b>${esc(I.ac.hidden ? 'Unknown track' : I.ac.cs)}</b><small></small></button>`,
+    ).join('');
+    for (const b of el.querySelectorAll('.ctab'))
+      b.onclick = () => {
+        const I = L[+b.dataset.c];
+        if (I && !I.done && !I.ac.gone) {
+          select(I.ac);
+          centerOn(I.ac);
+        }
+      };
+  }
+  // the status lines change every second: update them in place so a click is never lost
+  el.querySelectorAll('.ctab').forEach((b, i) => {
+    const I = L[i],
+      [dot, txt, cls] = tabState(I);
+    b.querySelector('.dot').className = `dot ${dot}`;
+    b.querySelector('b').textContent = I.ac.hidden ? 'Unknown track' : I.ac.cs;
+    const s = b.querySelector('small');
+    s.textContent = txt;
+    s.className = cls;
+  });
+}
 function buildInc() {
-  const I = S.inc,
+  renderTabs();
+  const I = S.focus,
     box = $('#incBody');
   const show = I && !I.done && S.sel === I.ac;
   $('#selCard').classList.toggle('on', !!show);
@@ -147,6 +201,15 @@ function buildInc() {
     prog =
       !sc && (I.talked || (I.kind === 'hijackNeg' && I.flr === 2))
         ? `Complying: they agreed to land at ${a.apt ? a.apt.name : 'an airport'}. The hijackers are still on board — keep your fighters alongside until it lands.`
+        : !sc && I.feint && !I.feintDone
+          ? `It rocked wings and is turning toward ${I.feintTo.name}. Keep your fighters alongside and watch where it really goes.`
+          : '';
+  // the hijackers' demand: fall back (no signals or flares from three miles) or stay (they may hurt passengers)
+  const dem =
+    I.demand === 'open'
+      ? `<li>${dot('bad')}<div class="two"><button class="act" data-dem="back">Fall back to three miles</button><button class="act" data-dem="stay">Stay alongside</button></div><div class="st">The hijackers demand that your fighters move away. From three miles there are no signals or flares.</div></li>`
+      : I.demand === 'back'
+        ? `<li>${dot('run')}<button class="act" data-dem="close">Close in again</button><div class="st">Your pair is holding back at three miles: no signals or flares from there.</div></li>`
         : '';
   const advs = (I.advice || []).slice(-2),
     invs = invOptions(I),
@@ -193,10 +256,10 @@ function buildInc() {
        : ''
    }
    <li>${dot(I.hint ? 'ok' : '')}${I.hint ? `<div class="act" style="background:none;font-weight:500;line-height:1.35">Analyst: ${esc(HINTS[I.kind])}</div>` : `<button class="act hintb" id="bHint" title="Key: H" ${sc ? 'disabled' : ''}>Stuck? Ask the duty analyst for a hint (−10)</button>`}</li>
-   <li class="stg"><span>Get eyes on it</span></li>
-   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
-   <li>${dot(I.sig === 2 ? 'ok' : I.sig === -1 ? 'bad' : I.sig ? 'run' : '')}<button class="act" id="bSig" title="Key: W" ${!I.icpt || I.sig || I.pending || !f || f.state !== 'escort' ? 'disabled' : ''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt || !f || (f.state !== 'escort' && !I.sig) ? 'Needs fighters alongside' : I.sig === 2 ? 'Complying' : I.sig === -1 ? 'Ignored' : ''}</div></li>
-   <li>${dot(I.flr === 2 ? 'ok' : I.flr === -1 ? 'bad' : I.flr ? 'run' : '')}<button class="act" id="bFlr" title="Key: F" ${I.sig !== -1 || I.flr || I.pending || !f || f.state !== 'escort' ? 'disabled' : ''}>Fire warning flares</button><div class="st">${I.sig !== -1 && !I.flr ? 'Only after signals are ignored' : I.flr === 2 ? 'Complying' : I.flr === -1 ? 'Ignored' : ''}</div></li>
+   <li class="stg"><span>Get eyes on it</span></li>${dem}
+   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : I.pulled ? 'Your pair was pulled off to another contact. ' : ''}${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
+   <li>${dot(I.sig === 2 ? 'ok' : I.sig === -1 ? 'bad' : I.sig ? 'run' : '')}<button class="act" id="bSig" title="Key: W" ${!I.icpt || I.sig || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt || !f || (f.state !== 'escort' && !I.sig) ? 'Needs fighters alongside' : I.sig === 2 ? 'Complying' : I.sig === -1 ? 'Ignored' : ''}</div></li>
+   <li>${dot(I.flr === 2 ? 'ok' : I.flr === -1 ? 'bad' : I.flr ? 'run' : '')}<button class="act" id="bFlr" title="Key: F" ${I.sig !== -1 || I.flr || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Fire warning flares</button><div class="st">${I.sig !== -1 && !I.flr ? 'Only after signals are ignored' : I.flr === 2 ? 'Complying' : I.flr === -1 ? 'Ignored' : ''}</div></li>
    <li class="stg force"><span>Use of force (last resort)</span></li>
    <li>${dot(I.auth === 'granted' ? 'ok' : I.auth === 'denied' ? 'bad' : I.auth === 'pending' || I.brief === 'busy' ? 'run' : I.brief === 'done' ? 'ok' : '')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief || sc ? 'disabled' : ''}>${I.brief === 'done' ? `${aWho} briefed ✓` : I.brief === 'busy' ? 'Briefing…' : `Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief !== 'done' || I.auth === 'pending' || I.auth === 'granted' ? 'disabled' : ''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
    <li>${dot(I.fired ? 'bad' : sdNow ? 'run' : '')}<div class="two"><button class="act red ${I.armed === 'f' ? 'arm' : ''}" id="bFireF" ${fireF ? '' : 'disabled'}>${I.armed === 'f' ? (I.auth === 'granted' ? 'Confirm: fire' : 'Confirm: fire without permission') : 'Give order to fire'}</button><button class="act red ${I.armed === 'g' ? 'arm' : ''}" id="bFireG" ${fireG ? '' : 'disabled'}>${I.armed === 'g' ? (I.auth === 'granted' ? 'Confirm: launch' : 'Confirm: launch without permission') : 'Fire ground-to-air missile'}</button></div>
@@ -221,6 +284,7 @@ function buildInc() {
   $('#bSd').onclick = standDown;
   for (const b of box.querySelectorAll('[data-inv]')) b.onclick = () => investigate(b.dataset.inv);
   for (const b of box.querySelectorAll('[data-talk]')) b.onclick = () => sayTo(b.dataset.talk);
+  for (const b of box.querySelectorAll('[data-dem]')) b.onclick = () => demand(b.dataset.dem);
   $('#bFireF').onclick = () => fire('f');
   $('#bFireG').onclick = () => fire('g');
   if (f)
@@ -232,7 +296,7 @@ function buildInc() {
 }
 let lastSig = '';
 function updInc(fromBuild) {
-  const I = S.inc;
+  const I = S.focus;
   if (!I || I.done || S.sel !== I.ac || !$('#threat')) return;
   const a = I.ac,
     f = I.f;
@@ -277,6 +341,12 @@ function updInc(fromBuild) {
     I.stood,
     (I.advice || []).length,
     I.talked,
+    I.demand,
+    !!(f && f.far),
+    !!I.feint,
+    !!I.feintDone,
+    I.zone && evKey(I.zone),
+    !!I.pulled,
     PAIRS.map(p => p.state).join(),
     S.fighters.map(x => x.state).join(),
     !!inGbad(a),
@@ -332,7 +402,7 @@ function renderTrack() {
     $('#accWrap').hidden = true;
     return;
   }
-  const I = I_(),
+  const I = incOf(a),
     isInc = I && I.ac === a;
   if (a.isF) {
     $('#accWrap').hidden = true;
@@ -446,7 +516,7 @@ function updRadio() {
   const a = S.sel,
     el = $('#radio .msgs');
   if (!el || !a || a.isF) return;
-  const I = I_(),
+  const I = incOf(a),
     isInc = I && I.ac === a,
     busy = isInc ? !!I.pending || I.guardTries >= 3 : a.busy && S.t < a.busy;
   for (const b of el.querySelectorAll('button')) b.disabled = !!busy;

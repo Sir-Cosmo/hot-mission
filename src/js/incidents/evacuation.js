@@ -15,10 +15,18 @@ function evacTargetOf(I) {
   const th = I && !I.done ? threatInfo(I) : null;
   return th && th.z !== CTR ? th : null;
 }
+// with several contacts, an evacuation belongs to the one heading for that area, else to the one on the panel
+function evacIncFor(z) {
+  return (
+    openIncs().find(J => (evacTargetOf(J) && evKey(evacTargetOf(J).z) === evKey(z)) || evKey(J.zone) === evKey(z)) ||
+    fI()
+  );
+}
 function evacuate(z) {
   if (!z || !S.evac || S.evac[evKey(z)] || !S.run) return;
-  const I = S.inc && !S.inc.done ? S.inc : null,
-    th = evacTargetOf(I);
+  const I = evacIncFor(z);
+  if (I && I !== S.inc) return withInc(I, () => evacuate(z));
+  const th = evacTargetOf(I);
   const e = { z, t0: S.t, I, prog: 0, toward: !!(th && evKey(th.z) === evKey(z)) };
   S.evac[evKey(z)] = e;
   engage && I && engage();
@@ -74,7 +82,7 @@ function renderZone() {
   const z = S.zsel,
     el = $('#selBody'),
     e = S.evac && S.evac[evKey(z)],
-    I = S.inc && !S.inc.done ? S.inc : null,
+    I = evacIncFor(z),
     th = evacTargetOf(I),
     here = th && evKey(th.z) === evKey(z);
   $('#selTitle').textContent = z.name;

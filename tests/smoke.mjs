@@ -17,7 +17,8 @@ const report = (ok, what) => {
 
 // what each mode must at least reach
 const goals = {
-  'free play': last => last.results.length >= 1,
+  // the bot may press End shift and start over, so look at every step, not only the last
+  'free play': (last, rec) => rec.some(r => r.results.length >= 1),
   'story mode': last => last.story && last.story.day >= 2,
   tutorial: (last, rec) => rec.some(r => r.coach && /You are ready/.test(r.coach)),
 };
@@ -29,7 +30,7 @@ for (const sc of scenarios) {
   report(!errors.length, `${sc.name}: ${rec.length} steps, no page errors${errors.length ? ` (${errors[0]})` : ''}`);
   report(
     goal(last, rec),
-    `${sc.name}: gets far enough (${last.results.length} cases closed, score ${last.score}${last.story ? `, story day ${last.story.day}` : ''})`,
+    `${sc.name}: gets far enough (${Math.max(...rec.map(r => r.results.length))} cases closed, score ${last.score}${last.story ? `, story day ${last.story.day}` : ''})`,
   );
 }
 

@@ -1150,6 +1150,7 @@ time {
 <aside>
   <button id="aSplit" aria-label="Resize the side panel (drag, or use the arrow keys)" title="Drag to resize · double-click to reset"></button>
   <div id="aTop">
+  <nav id="tabs" hidden aria-label="Open contacts"></nav>
   <section class="card" id="opsCard" hidden aria-live="polite"><h2><span id="ocTitle"></span><small id="ocSub"></small></h2><div class="oc"><p id="ocTxt"></p><div class="ocBtns" id="ocBtns"></div></div></section>
   <section class="card" id="selCard" aria-live="polite">
     <h2><span id="selTitle">Selected track</span><small id="selSub">click a blip</small></h2>
@@ -2738,6 +2739,54 @@ select {
   margin: 0 12px 10px;
   width: calc(100% - 24px);
 }
+/* contacts: one tab per open case when there is more than one */
+#tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: none;
+}
+#tabs[hidden] {
+  display: none;
+}
+.ctab {
+  flex: 1 1 140px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+  align-items: center;
+  text-align: left;
+  background: rgba(255, 90, 74, 0.08);
+  border: 1px solid rgba(255, 90, 74, 0.45);
+  border-radius: 10px;
+  padding: 6px 10px;
+  min-height: 48px;
+}
+.ctab.on {
+  background: rgba(255, 90, 74, 0.2);
+  border-color: var(--hot);
+  box-shadow: 0 0 0 1px var(--hot);
+}
+.ctab b {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctab small {
+  grid-column: 2;
+  font-size: 12.5px;
+  color: var(--dim);
+  line-height: 1.2;
+}
+.ctab small.hot {
+  color: #ffb0a6;
+}
+.ctab .dot {
+  grid-row: 1 / 3;
+}
 #intro .box {
   max-width: 800px;
 }
@@ -2957,6 +3006,8 @@ select {
         <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
         <li>Click a <b>protected area</b> (Bern, Zurich, Geneva, the nuclear plants) to <b>order an evacuation</b>. The police need about four minutes. It pays off when a hijacked or attacking aircraft is really heading there — an evacuation for nothing costs points and trust.</li>
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
+        <li><b>More than one contact</b> can be open at once — two, or three on Brink of war. Each gets a tab in the side panel; click one to work on it. One pair cannot be in two places: you can pull a pair off one contact for another, but that case is then left without fighters.</li>
+        <li><b>They react to you.</b> A hijacker may dive low, turn for another target, lie on the radio or only pretend to follow your fighters. Hijackers may demand that the fighters back off. A strike pilot can dodge a missile, a drone may hide over a town, and intruders you showed the way out may come back.</li>
         <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence. Five blocs weigh your trust, the world mood, the price, recent spending and what they remember of your work. Present one argument a day, get a rough count, then put it to the vote or withdraw — a wrong argument can turn members against you, a close count can go either way, and a defeat costs trust. The more you have already bought, the harder the next yes. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
         <li>In quiet moments, take on <b>live missions</b> and <b>requests</b> from Swiss Radar, Rega and the police — but your jets may be away when the real emergency starts.</li>
         <li>On <b>Brink of war</b>, foreign military aircraft cross the border with their transponders off. Not every intruder wants a fight: meet them, show them the way out, and only shoot when there is a real threat. When a military track is under three minutes from its target, ground air defence and fighters may fire in <b>self-defence</b> without waiting for permission. If bombs do fall, the attacker can still be brought down before it gets home.</li>
@@ -4326,6 +4377,8 @@ const LEVELS = {
     desc: 'Like a normal year: mostly radio trouble and lost pilots. Hijacks are almost unheard of.',
     gap: [160, 320],
     first: [80, 140],
+    most: 2,
+    overlap: [420, 900],
     force: false,
     w: {
       wrongfreq: 40,
@@ -4352,6 +4405,8 @@ const LEVELS = {
     desc: 'A hot mission every few minutes, with the odd hijack to keep you sharp.',
     gap: [90, 200],
     first: [70, 120],
+    most: 2,
+    overlap: [160, 420],
     force: true,
     w: {
       wrongfreq: 22,
@@ -4378,6 +4433,8 @@ const LEVELS = {
     desc: 'Incidents come thick and fast. Foreign fighters, spy drones and strike aircraft cross the border. Higher readiness: a pair on patrol and more ground air defence.',
     gap: [45, 110],
     first: [35, 60],
+    most: 3,
+    overlap: [80, 220],
     force: true,
     w: {
       wrongfreq: 7,
@@ -4463,6 +4520,8 @@ const S = {
   events: [],
   sel: null,
   inc: null,
+  incs: [],
+  focus: null,
   incN: 0,
   lastKinds: [],
   nextInc: 0,
@@ -5952,7 +6011,9 @@ function stepAc(a, dt) {
   let tp = null;
   if (a.mode === 'route' || a.mode === 'follow') tp = a.route[a.wp];
   else if (a.mode === 'target') tp = a.tgt;
-  const want = a.mode === 'hdg' ? a.holdHdg : tp ? brg(a, tp) : a.hdg;
+  let want = a.mode === 'hdg' ? a.holdHdg : tp ? brg(a, tp) : a.hdg;
+  // an attacker that just defeated a missile turns hard left and right for a few seconds
+  if (a.jink > S.t) want = (want + Math.sin(S.t * 0.8) * 45 + 360) % 360;
   const rate = (a.kind === 'ga' ? 5 : 3) * dt,
     d = adiff(a.hdg, want);
   a.hdg = (a.hdg + clamp(d, -rate, rate) + 360) % 360;
@@ -5975,7 +6036,7 @@ function stepAc(a, dt) {
   a.vs = a.vs * 0.9 + (da / dt) * 60 * 0.1;
   let ts = a.cspd;
   if (a.kind !== 'ga' && a.kind !== 'mil') {
-    if (a.alt < 10000) ts = Math.min(ts, 250);
+    if (a.alt < 10000 && !a.fast) ts = Math.min(ts, 250);
     if (((a.kind === 'arr' && a.mode === 'route') || a.mode === 'follow') && remDist(a) < 14) ts = Math.min(ts, 165);
     if (a.mode === 'target' && dist(a, a.tgt) < 30) ts = Math.min(ts, 330);
   }
@@ -6155,9 +6216,12 @@ function stepF(f, dt) {
         `${f.pair.cs}, still alongside. Target ${flTxt(t.alt)}, heading ${h3(t.hdg)}, ${nearTown(t)}.${rem ? ' ' + rem : ''}`,
       );
     }
+    if (f.far && !incOf(t)) f.far = false;
+    // alongside, or three miles behind when told to hold back
+    const back = f.far ? 3 : 0.6;
     const off = {
-      x: t.x - 0.6 * Math.sin(t.hdg * D2R) + 0.45 * Math.cos(t.hdg * D2R),
-      y: t.y - 0.6 * Math.cos(t.hdg * D2R) - 0.45 * Math.sin(t.hdg * D2R),
+      x: t.x - back * Math.sin(t.hdg * D2R) + 0.45 * Math.cos(t.hdg * D2R),
+      y: t.y - back * Math.cos(t.hdg * D2R) - 0.45 * Math.sin(t.hdg * D2R),
     };
     const k = Math.min(1, dt * 0.9);
     f.x += (off.x - f.x) * k;
@@ -6224,7 +6288,7 @@ function stepM(m, dt) {
     mv = (m.spd * dt) / 3600;
   if (d <= mv + 0.15) {
     m.gone = true;
-    hit(t);
+    if (!missileMissed(m, t)) hit(t);
     return;
   }
   m.x += ((t.x - m.x) / d) * mv;
@@ -6236,21 +6300,26 @@ function update(dt) {
   for (const e of S.events.slice())
     if (S.t >= e.t) {
       S.events.splice(S.events.indexOf(e), 1);
-      e.fn();
+      if (e.inc && S.incs.includes(e.inc)) withInc(e.inc, e.fn);
+      else e.fn();
     }
   for (const a of S.ac) stepAc(a, dt);
-  for (const f of S.fighters) stepF(f, dt);
+  for (const f of S.fighters) {
+    const J = incOf(f.tgt);
+    if (J) withInc(J, () => stepF(f, dt));
+    else stepF(f, dt);
+  }
   for (const m of S.missiles) stepM(m, dt);
   for (const p of PAIRS)
     if (p.state === 'turn' && S.t >= p.readyAt) {
       p.state = 'ready';
       log('sys', 'Operations', `${p.cs} back on alert at ${p.base.name}.`, true);
     }
-  const I = S.inc;
-  if (I && !I.done) watchIncident(I);
+  for (const J of openIncs()) withInc(J, () => watchIncident(J));
   for (const a of S.ac)
     if (a.done && !a.gone) {
-      if (I && !I.done && a === I.ac) endOfRoute(I);
+      const J = incOf(a);
+      if (J) withInc(J, () => endOfRoute(J));
       a.gone = true;
     }
   S.ac = S.ac.filter(a => !a.gone);
@@ -6263,7 +6332,11 @@ function update(dt) {
   }
   if (G.story) stReadiness();
   stepEvac();
-  if (!I && S.t >= S.nextInc && !(G.story && S.incN >= ST.plan.quota)) {
+  if (
+    openIncs().length < (S.tut ? 1 : LEVELS[G.lvl].most) &&
+    S.t >= S.nextInc &&
+    !(G.story && S.incN >= ST.plan.quota)
+  ) {
     startIncident(nextKind());
     if (G.story) stHud();
   }
@@ -6272,7 +6345,7 @@ function update(dt) {
   if (S.nextAmb && S.t >= S.nextAmb) {
     const war = G.lvl === 'war';
     S.nextAmb = S.t + (war ? rnd(140, 240) : G.lvl === 'tense' ? rnd(380, 620) : rnd(600, 900));
-    if ((war || !I_()) && !S.call) ambientOps(war);
+    if ((war || !openIncs().length) && !S.call) ambientOps(war);
   }
 }
 
@@ -6540,6 +6613,7 @@ function startIncident(kind) {
     } else report = `${a.cs} not answering for ${ri(3, 5)} minutes.`;
   }
   a.inc = true;
+  const pf = S.focus && !S.focus.done ? S.focus : null;
   const I = (S.inc = {
     kind,
     ac: a,
@@ -6559,6 +6633,7 @@ function startIncident(kind) {
     nextCall: S.t + rnd(35, 60),
     noticed: false,
   });
+  S.incs.push(I);
   S.incN++;
   S.lastKinds.push(kind);
   clues(I);
@@ -6608,6 +6683,11 @@ function startIncident(kind) {
     });
   if (kind === 'wrongfreq') I.selfFix = S.t + ri(360, 460);
   $('#incCount').textContent = S.incN;
+  if (pf) S.inc = pf;
+  else focusInc(I);
+  // while this one is open, another contact may turn up
+  if (!S.tut) S.nextInc = S.t + rnd(...LEVELS[G.lvl].overlap);
+  missionChip();
 }
 function clues(I) {
   // what the radio history shows for an aircraft that has gone quiet
@@ -6758,13 +6838,51 @@ const UNANSWERED = [
   T => `${T}, if you read, squawk ident.`,
   T => `${T}, Swiss Radar, radio check.`,
 ];
+// a timer belongs to the case that was current when it was set, and runs with that case current again
 function later(s, fn) {
-  S.events.push({ t: S.t + s, fn });
+  S.events.push({ t: S.t + s, fn, inc: S.inc });
 }
 function act(txt) {
   S.inc && !S.inc.done && S.inc.acts.push({ t: S.t, txt });
 }
+// Several contacts can be open at once. S.incs holds them (closed ones stay until their debrief is
+// dismissed). S.focus is the contact on the panel: the buttons and keys act on it. S.inc is the
+// current case: normally the focus, but code that runs for one particular case (its timers, its
+// fighters, its missiles) runs inside withInc(I, …), so S.inc and I_() mean that case.
 const I_ = () => (S.inc && !S.inc.done ? S.inc : null);
+const openIncs = () => S.incs.filter(I => !I.done);
+const incOf = a => (a ? S.incs.find(I => I.ac === a && !I.done) || null : null);
+const fI = () => (S.focus && !S.focus.done ? S.focus : null);
+const milTargets = () => [
+  ...new Set(
+    openIncs()
+      .map(I => I.zone)
+      .filter(z => z && z.mil),
+  ),
+];
+function withInc(I, fn) {
+  const prev = S.inc,
+    pf = S.focus;
+  S.inc = I;
+  try {
+    return fn();
+  } finally {
+    S.inc = S.focus !== pf ? S.focus : prev;
+  }
+}
+function focusInc(I) {
+  S.focus = I;
+  S.inc = I;
+}
+// a closed case leaves the list once its debrief is dismissed; the panel moves on to another open contact
+function dropInc(I) {
+  S.incs = S.incs.filter(x => x !== I);
+  if (S.focus === I) {
+    const next = openIncs().find(x => x.noticed || x.engaged) || null;
+    focusInc(next);
+  } else S.inc = S.focus;
+  missionChip();
+}
 function threatInfo(I) {
   const a = I.ac;
   let best = null;
@@ -6810,6 +6928,7 @@ function bombDrop(I) {
 function watchIncident(I) {
   const a = I.ac;
   if (a.gone) return;
+  watchReactions(I);
   const en = isEnemy(I.kind);
   if (!I.called && S.t >= I.callAt) {
     I.called = true;
@@ -6924,6 +7043,7 @@ function watchIncident(I) {
     ].includes(I.kind)
   ) {
     if (!I.outAt) I.outAt = S.t;
+    if (probeReturn(I)) return;
     if (S.t - I.outAt > (en ? 40 : 90))
       resolve(I.kind === 'enemyProbe' && I.sig === 2 ? 'escortedOut' : isFA(I.kind) ? 'selfFalse' : 'left', I);
   } else I.outAt = 0;
@@ -6939,19 +7059,24 @@ function endOfRoute(I) {
 function engage() {
   const I = I_();
   if (!I) return;
-  if (!I.engaged) {
-    I.engaged = true;
-    const b = $('#mission');
-    b.hidden = false;
-  }
-  $('#mission').textContent = `Mission: ${I.ac.hidden ? 'unknown' : I.ac.cs}`;
+  I.engaged = true;
+  missionChip();
+}
+const engagedIncs = () => openIncs().filter(I => I.engaged);
+function missionChip() {
+  const L = engagedIncs(),
+    b = $('#mission');
+  b.hidden = !L.length;
+  if (L.length === 1) b.textContent = `Mission: ${L[0].ac.hidden ? 'unknown' : L[0].ac.cs}`;
+  else if (L.length) b.textContent = `${L.length} missions`;
+  renderTabs();
 }
 $('#mission').onclick = () => {
-  const I = I_();
-  if (I) {
-    select(I.ac);
-    centerOn(I.ac);
-  }
+  const L = engagedIncs();
+  if (!L.length) return;
+  const I = L[(L.indexOf(fI()) + 1) % L.length];
+  select(I.ac);
+  centerOn(I.ac);
 };
 /* ---------- guard radio ---------- */
 const GUARD_MSG = {
@@ -6971,8 +7096,9 @@ function guardText(a, m) {
 }
 function callGuard(a, m) {
   if (!a || a.gone || a.isF) return;
-  if (a.inc && S.inc && !S.inc.done && S.inc.ac === a) {
-    guard(m);
+  const J = incOf(a);
+  if (J) {
+    withInc(J, () => guard(m));
     return;
   }
   if (a.busy && S.t < a.busy) return;
@@ -7143,6 +7269,29 @@ function guard(m = 'contact') {
     } else if (k === 'enemyRecon') {
       xmit(a, '—', 'No reply on guard. Nobody may be on board to answer.', 'sys', { ops: true });
       act('No reply on guard. The speed and height fit an unmanned aircraft.');
+    } else if (k === 'hijackHostile' && !I.lied && roll('lie', 0.35)) {
+      // a lie: the story does not fit where it is really flying
+      I.lied = true;
+      I.answered = true;
+      const apt = [APT.LSZH, APT.LSGG, APT.LSZB].reduce((m, p) => (dist(a, p) < dist(a, m) ? p : m));
+      hear(`technical problem, diverting to ${apt.name}`);
+      xmit(
+        a,
+        a.tel,
+        `Swiss Air Force, ${a.tel}, sorry, we had an electrical problem. Diverting to ${apt.name}, everything under control.`,
+        'ac',
+        { ops: true },
+      );
+      act(`The crew answered: an electrical problem, diverting to ${apt.name}.`);
+      later(rnd(15, 25), () => {
+        if (I.done) return;
+        const off = Math.round(Math.abs(adiff(a.hdg, brg(a, apt))));
+        if (off < 40) return;
+        const txt = `Its heading does not fit a diversion to ${apt.name} — it is ${off}° off. I would not trust that call.`;
+        (I.advice || (I.advice = [])).push({ who: ADV.an, txt, st: 'hawk' });
+        log('adv', ADV.an, txt, true);
+        buildInc();
+      });
     } else if (k === 'hijackHostile' && Math.random() < 0.35) {
       hear('stay away from us');
       xmit(a, a.tel, 'Stay away from us.', 'ac', { ops: true });
@@ -7177,8 +7326,16 @@ function interceptEta(from, a, delay, spd) {
 let scrSel = 0;
 function pairOptions(I) {
   const out = [];
+  // a pair working another open contact can be pulled off it — that case is then left without fighters
+  const other = f => {
+    const J = (f.state === 'dash' || f.state === 'escort') && !f.after && incOf(f.tgt);
+    return J && J !== I ? J : null;
+  };
   const airs = S.fighters.filter(
-    f => (f.state === 'rtb' || f.state === 'cap' || f.after || (f.task && f.state !== 'launch')) && !f.gone && !f.bingo,
+    f =>
+      (f.state === 'rtb' || f.state === 'cap' || f.after || (f.task && f.state !== 'launch') || other(f)) &&
+      !f.gone &&
+      !f.bingo,
   );
   const sup = $('#supSonic').checked;
   for (const air of airs)
@@ -7186,14 +7343,17 @@ function pairOptions(I) {
       kind: 'air',
       f: air,
       pair: air.pair,
+      pull: !!other(air),
       eta: interceptEta(air, I.ac, 0, DASH(sup, air.pair)),
-      meta: air.task
-        ? `On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`
-        : air.after
-          ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`
-          : air.state === 'cap'
-            ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`
-            : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`,
+      meta: other(air)
+        ? `${air.state === 'escort' ? 'Alongside' : 'On the way to'} ${other(air).ac.hidden ? 'an unknown track' : other(air).ac.cs} (another contact) · fuel ${Math.round(air.fuel)}% · pull them off — that case loses its fighters`
+        : air.task
+          ? `On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`
+          : air.after
+            ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`
+            : air.state === 'cap'
+              ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`
+              : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`,
     });
   for (const p of PAIRS) {
     if (airs.some(f => f.pair === p)) continue;
@@ -7210,7 +7370,7 @@ function pairOptions(I) {
 }
 function openScramble() {
   const I = I_();
-  if (!I || I.scr || settledCode(I)) return;
+  if (!I || (I.scr && !I.pulled) || settledCode(I)) return;
   const a = I.ac;
   const opts = pairOptions(I);
   scrSel = opts.findIndex(o => o.kind === 'air' || o.ok);
@@ -7218,7 +7378,10 @@ function openScramble() {
     log('ops', 'Operations', 'No pair available right now.', true);
     return;
   }
-  scrSel = opts.reduce((m, o, i) => ((o.kind === 'air' || o.ok) && o.eta < opts[m].eta ? i : m), scrSel);
+  // the quickest pair is picked for you — but never one that would have to leave another contact
+  const free = o => (o.kind === 'air' || o.ok) && !o.pull;
+  if (opts.some(free)) scrSel = opts.findIndex(free);
+  scrSel = opts.reduce((m, o, i) => ((free(o) || (o.pull && !free(opts[m]))) && o.eta < opts[m].eta ? i : m), scrSel);
   $('#scrTgt').innerHTML =
     `<small>Target</small>${esc(a.hidden ? 'UNKNOWN TRACK' : a.cs)} · ${esc(flTxt(a.alt))} · HDG ${h3(a.hdg)} · ${Math.round(a.gs)} KT${a.sqk === '7500' || a.sqk === '7600' ? ' · SQK ' + a.sqk : ''}`;
   $('#scrPairs').innerHTML = opts
@@ -7298,13 +7461,14 @@ $('#supSonic').onchange = () => {
 function doScramble() {
   const I = I_();
   $('#scr').hidden = true;
-  if (!I || I.scr) return;
+  if (!I || (I.scr && !I.pulled)) return;
   const o = $('#scr')._opts && $('#scr')._opts[scrSel];
   if (!o) return;
   const sup = $('#supSonic').checked;
   const a = I.ac;
+  if (!I.scr) I.scrBeforeGuard = !I.guard;
   I.scr = 1;
-  I.scrBeforeGuard = !I.guard;
+  I.pulled = false;
   I.pair = o.pair;
   engage();
   const vec = h3(brg(o.kind === 'air' ? o.f : o.pair.base, a)),
@@ -7325,6 +7489,21 @@ function doScramble() {
     if (f.after) {
       f.after = false;
       log('ops', 'Operations', `${f.pair.cs} leaves its escort — needed elsewhere.`, true);
+    }
+    const J = incOf(f.tgt);
+    if (J && J !== I && !f.after) {
+      J.f = null;
+      J.pulled = true;
+      J.shadow = false;
+      log(
+        'ops',
+        'Operations',
+        `${f.pair.cs} pulled off ${J.ac.hidden ? 'the unknown track' : J.ac.cs} — needed elsewhere.`,
+        true,
+      );
+      withInc(J, () =>
+        act(`${f.pair.cs} was pulled off this contact and sent to ${a.hidden ? 'another track' : a.cs}.`),
+      );
     }
     if (f.task) {
       f.task = false;
@@ -7513,12 +7692,13 @@ function onIntercept(f) {
       settle(I, 'intercept', 'The crew saw the fighters and is back on the radio.');
       later(8, () => resolve('intercept', I));
     });
+  reactOnIntercept(I, f);
   buildInc();
   renderTrack();
 }
 function signals() {
   const I = I_();
-  if (!I || !I.icpt || I.sig || I.pending || !I.f || I.f.state !== 'escort') return;
+  if (!I || !I.icpt || I.sig || I.pending || !I.f || I.f.state !== 'escort' || I.f.far) return;
   const a = I.ac,
     f = I.f;
   I.pending = 1;
@@ -7567,6 +7747,8 @@ function signals() {
       mil(f, `Aircraft rocks wings — complying. Escorting to ${apt.name}.`);
       act(`The crew rocked wings and followed. Escort to ${apt.name}.`);
       sfx.chime();
+    } else if (k === 'hijackHostile' && roll('feint', 0.4)) {
+      feint(I, f);
     } else {
       I.sig = -1;
       mil(f, 'No reaction. Holding course.');
@@ -7578,7 +7760,7 @@ function signals() {
 }
 function flares() {
   const I = I_();
-  if (!I || I.sig !== -1 || I.flr || I.pending || !I.f || I.f.state !== 'escort') return;
+  if (!I || I.sig !== -1 || I.flr || I.pending || !I.f || I.f.state !== 'escort' || I.f.far) return;
   const a = I.ac,
     f = I.f;
   I.pending = 1;
@@ -7862,8 +8044,8 @@ function fire(src) {
         ? `Ordered ${f.pair.cs} to fire.`
         : `Ordered ${f.pair.cs} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500 });
-    f.state = 'rtb';
+    S.missiles.push({ x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500, src: 'f' });
+    if (I.kind !== 'enemyStrike') f.state = 'rtb';
   } else {
     const g = inGbad(a);
     if (!g) return;
@@ -7883,8 +8065,8 @@ function fire(src) {
     act(
       ok ? `Ordered ${g.name} to fire.` : `Ordered ${g.name} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200 });
-    if (I.f && I.f.state === 'escort') I.f.state = 'rtb';
+    S.missiles.push({ x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200, src: 'g' });
+    if (I.f && I.f.state === 'escort' && I.kind !== 'enemyStrike') I.f.state = 'rtb';
   }
   sfx.launch();
   buildInc();
@@ -7895,21 +8077,278 @@ function hit(a) {
   const pl = placeDesc(a);
   sfx.boom();
   log('bad', 'Operations', `Track ${a.cs} lost ${pl.txt}.`, true);
-  const I = S.inc;
-  if (I && I.ac === a && !I.done) {
-    I.where = pl;
-    act(`Track lost ${pl.txt}.`);
-    resolve(
-      I.bombed
-        ? 'shotAfter'
-        : ['hijackHostile', 'enemyStrike', 'enemyRecon'].includes(I.kind)
-          ? 'shot'
-          : I.kind === 'faBalloon'
-            ? 'shotBalloon'
-            : 'shotInnocent',
-      I,
-    );
+  const I = incOf(a);
+  if (I) withInc(I, () => hitInc(I, pl));
+}
+function hitInc(I, pl) {
+  I.where = pl;
+  act(`Track lost ${pl.txt}.`);
+  resolve(
+    I.bombed
+      ? 'shotAfter'
+      : ['hijackHostile', 'enemyStrike', 'enemyRecon'].includes(I.kind)
+        ? 'shot'
+        : I.kind === 'faBalloon'
+          ? 'shotBalloon'
+          : 'shotInnocent',
+    I,
+  );
+}
+/* ---------- opponents who react: what a hijacker, a strike aircraft, a drone or an intruder does about you ---------- */
+// each reaction is a roll; tests can fix the outcome through window.__force (never set in the game itself).
+// The tutorial teaches the plain ladder, so nobody reacts there.
+const roll = (tag, p) =>
+  S.tut ? false : window.__force && tag in window.__force ? window.__force[tag] : Math.random() < p;
+// a new target for a contact that changes its mind: another protected area or site, not too close and not too far
+function retarget(I, pool, lo, hi) {
+  const a = I.ac,
+    old = I.zone;
+  const c = pool.filter(z => z !== old && evKey(z) !== evKey(old) && dist(a, z) > lo && dist(a, z) < hi);
+  if (!c.length) return null;
+  const z = c.reduce((m, x) => (Math.abs(adiff(a.hdg, brg(a, x))) < Math.abs(adiff(a.hdg, brg(a, m))) ? x : m), c[0]);
+  I.zone = z;
+  I.switched = old;
+  I.siren = false;
+  a.tgt = z;
+  a.tgtZone = z;
+  a.mode = 'target';
+  return z;
+}
+const citiesAsZones = () => ZONES.filter(z => z.city);
+// called once the pair is alongside: some opponents react to being intercepted
+function reactOnIntercept(I, f) {
+  const k = I.kind,
+    a = I.ac;
+  if (k === 'hijackHostile') {
+    const r = Math.random();
+    I.react = S.tut
+      ? 'none'
+      : (window.__force && window.__force.react) || (r < 0.35 ? 'dive' : r < 0.7 ? 'switch' : 'none');
+    if (I.react === 'dive')
+      later(rnd(8, 14), () => {
+        if (I.done || I.feint) return;
+        a.cruise = Math.max(3200, (I.zone.elev || 1500) + 1800);
+        a.fast = true;
+        a.cspd = Math.max(a.cspd, 360);
+        mil(f, `He is diving! Going low and fast toward ${I.zone.short}. We are staying with him.`);
+        act(`Seeing the fighters, the hijacker dived to low level and sped up toward ${I.zone.short}.`);
+        buildInc();
+      });
+    else if (I.react === 'switch')
+      later(rnd(10, 18), () => {
+        if (I.done || I.feint) return;
+        const z = retarget(I, [...citiesAsZones(), ...ZONES.filter(x => !x.city)], 20, 70);
+        if (!z) return;
+        mil(f, `He is turning! New heading ${h3(brg(a, z))} — now on a line for ${z.short}.`);
+        act(`The hijacker turned away from ${I.switched.short} and is now heading for ${z.short}.`);
+        log('sur', 'Air surveillance', `${a.cs} changed course: now on a line for ${z.name}.`, true);
+        buildInc();
+      });
+  } else if (k === 'hijackNeg' && roll('demand', 0.45))
+    later(rnd(8, 14), () => {
+      if (I.done || I.demand) return;
+      I.demand = 'open';
+      I.demandAt = S.t;
+      (I.heard || (I.heard = [])).push('fighters move away or the passengers pay');
+      xmit(a, `${a.tel} (another voice)`, 'Your fighters — move them away, now! Or the passengers pay for it.', 'ac', {
+        ops: true,
+      });
+      act('The hijackers demanded that the fighters move away.');
+      sfx.rwr();
+      buildInc();
+    });
+  else if (k === 'enemyStrike' && roll('strikeSwitch', 0.4))
+    later(rnd(6, 10), () => {
+      if (I.done || I.bombed) return;
+      const z = retarget(I, [...MILT, ...ZONES], 12, 45);
+      if (!z) return;
+      mil(f, `He is breaking off — new heading ${h3(brg(a, z))}. Looks like he is going for ${z.short} instead!`);
+      act(`The attacker switched targets: now heading for ${z.short}.`);
+      buildInc();
+    });
+  else if (k === 'enemyRecon' && roll('hide', 0.6)) {
+    const near = CITIES.reduce((m, c) => (dist(a, c) < dist(a, m) ? c : m)),
+      city = { ...near, short: near.name };
+    if (dist(a, city) < 45)
+      later(rnd(5, 9), () => {
+        if (I.done) return;
+        I.hide = { city, route: a.route, wp: a.wp };
+        a.mode = 'target';
+        a.tgt = city;
+        mil(f, `The drone is turning toward ${city.name}. Looks like it wants to hang over the town.`);
+        act(`The drone turned toward ${city.name} — shooting it down there would put people at risk.`);
+        buildInc();
+      });
   }
+}
+// intercept signals: a hostile hijacker may only pretend to comply
+function feint(I, f) {
+  const a = I.ac,
+    apt = [APT.LSZH, APT.LSGG, APT.LSZB].reduce((m, p) => (dist(a, p) < dist(a, m) ? p : m));
+  I.sig = 2;
+  I.feint = S.t + rnd(50, 90);
+  I.feintTo = apt;
+  a.mode = 'follow';
+  a.apt = apt;
+  a.route = [fixAt(apt, apt.app, 12, `${apt.id} final`), apt];
+  a.wp = 0;
+  mil(f, `Aircraft rocks wings — complying. Turning toward ${apt.name}.`);
+  act(`The aircraft rocked wings and turned toward ${apt.name}.`);
+  sfx.chime();
+}
+function stepFeint(I) {
+  if (!I.feint || I.feintDone || S.t < I.feint) return;
+  I.feintDone = true;
+  const a = I.ac,
+    f = I.f;
+  I.sig = -1;
+  a.escorted = false;
+  a.apt = null;
+  a.mode = 'target';
+  a.tgt = I.zone;
+  a.cruise = Math.min(a.cruise, 12000);
+  if (f && !f.gone) mil(f, `He is breaking away! Turning hard back toward ${I.zone.short} — it was a trick.`);
+  act(`It was a trick: the aircraft broke away and turned back toward ${I.zone.short}.`);
+  log('sur', 'Air surveillance', `${a.cs} has left the escort and is heading for ${I.zone.name} again.`, true);
+  sfx.alarm();
+  buildInc();
+}
+// the hijackers want the fighters gone: fall back and lose signals and flares, or stay and risk the passengers
+function demand(choice) {
+  const I = I_();
+  if (!I || !I.demand || I.done) return;
+  const f = I.f,
+    a = I.ac;
+  if (choice === 'back' && I.demand === 'open') {
+    I.demand = 'back';
+    if (f) f.far = true;
+    xmit(a, 'Operations', `${f ? f.pair.cs : 'Pair'}, fall back to three miles, keep them in sight.`, 'aoc', {
+      ops: true,
+    });
+    if (f) mil(f, 'Falling back to three miles. We still have them on radar.');
+    act('Ordered the fighters to fall back to three miles.');
+  } else if (choice === 'stay' && I.demand === 'open') {
+    I.demand = 'stay';
+    act('Kept the fighters alongside despite the demand.');
+    later(rnd(18, 28), () => demandAnswer(I, 0.5));
+  } else if (choice === 'close' && I.demand === 'back') {
+    I.demand = 'stay';
+    if (f) f.far = false;
+    if (f) mil(f, 'Closing in again.');
+    act('Ordered the fighters to close in again.');
+    later(rnd(15, 24), () => demandAnswer(I, 0.35));
+  }
+  buildInc();
+}
+function demandAnswer(I, risk) {
+  if (I.done || I.demand !== 'stay' || I.demandDone) return;
+  I.demandDone = true;
+  const a = I.ac;
+  if (roll('hostage', risk)) {
+    I.hostage = true;
+    xmit(a, `${a.tel} (another voice)`, 'We warned you! [screaming in the cabin]', 'ac', { ops: true });
+    act('The fighters stayed close and the hijackers turned on the passengers.');
+    sfx.denied();
+  } else {
+    xmit(a, `${a.tel} (open microphone)`, '[shouting dies down — “…sit down… sit down…”]', 'ac', { ops: true });
+    act('The hijackers did not carry out their threat.');
+  }
+  buildInc();
+}
+// an intruder that was shown the way out may turn at the border and come back somewhere else
+function probeReturn(I) {
+  if (I.kind !== 'enemyProbe' || I.back || I.sig !== 2 || S.t - I.outAt < 20) return false;
+  I.back = true;
+  if (!roll('probeBack', 0.5)) return false;
+  const a = I.ac,
+    side = (brg({ x: 0, y: 0 }, a) + pick([-1, 1]) * rnd(35, 55) + 360) % 360;
+  let p = fixAt({ x: 0, y: 0 }, side, 70);
+  for (let k = 0; k < 20 && inCH(p); k++) p = fixAt({ x: 0, y: 0 }, side, 70 + k * 6);
+  const tgt = MILT.reduce((m, z) => (dist(p, z) < dist(p, m) ? z : m), MILT[0]);
+  let out;
+  for (let k = 0; k < 30; k++) {
+    out = fixAt(tgt, (brg(p, tgt) + rnd(-40, 40) + 360) % 360, rnd(45, 60));
+    if (!inCH(out)) break;
+  }
+  a.route = [
+    { x: p.x, y: p.y, name: '' },
+    { x: tgt.x, y: tgt.y, name: tgt.short },
+    { x: out.x, y: out.y, name: '' },
+  ];
+  a.wp = 0;
+  a.mode = 'route';
+  a.home = p;
+  I.zone = tgt;
+  I.sig = 0;
+  I.flr = 0;
+  I.outAt = 0;
+  I.backFire = roll('probeFire', 0.4);
+  log(
+    'sur',
+    'Air surveillance',
+    `The two fighters turned at the border and are running along it. They are coming back in, now toward ${tgt.name}.`,
+    true,
+  );
+  act(`The intruders turned at the border and came back, heading for ${tgt.short}.`);
+  sfx.alarm();
+  buildInc();
+  return true;
+}
+// every tick, for each open case
+function watchReactions(I) {
+  const a = I.ac;
+  stepFeint(I);
+  if (I.demand === 'open' && S.t - I.demandAt > 40) {
+    I.demand = 'stay';
+    act('No answer to the demand: the fighters stayed alongside.');
+    later(rnd(5, 12), () => demandAnswer(I, 0.5));
+  }
+  if (I.hide) {
+    const h = I.hide;
+    if (!h.until && dist(a, h.city) < 2.5) {
+      h.until = S.t + rnd(150, 240);
+      a.mode = 'hdg';
+      log('sur', 'Air surveillance', `The drone is circling over ${h.city.name}.`, true);
+    }
+    if (h.until && S.t < h.until) a.holdHdg = (a.hdg + 30) % 360;
+    else if (h.until && S.t >= h.until) {
+      a.mode = 'route';
+      a.route = h.route;
+      a.wp = Math.min(h.wp, h.route.length - 1);
+      I.hide = null;
+      if (I.f && !I.f.gone) mil(I.f, `The drone is leaving ${h.city.name} and heading on.`);
+      act(`The drone left ${h.city.name}.`);
+    }
+  }
+  if (I.back && I.backFire && !I.attacked && I.f && I.f.state === 'escort' && inCH(a) && dist(a, I.zone) < 30) {
+    I.attacked = true;
+    sfx.rwr();
+    mil(I.f, 'Missile launch, missile launch! Defending — flares, flares! …It missed us. They fired at us!');
+    act('The intruders fired a missile at the Swiss pair: a hostile act.');
+    log('sur', 'Air surveillance', 'Missile launch from the intruders against the Swiss pair. No hit.', true);
+    buildInc();
+  }
+}
+// a strike pilot can defeat a missile with flares and a hard turn: then you get another shot
+function missileMissed(m, t) {
+  const J = incOf(t);
+  if (!J || J.kind !== 'enemyStrike' || m.rolled) return false;
+  m.rolled = true;
+  if (!roll('miss', m.src === 'g' ? 0.3 : 0.25)) return false;
+  t.jink = S.t + 15;
+  withInc(J, () => {
+    J.fired = null;
+    J.misses = (J.misses || 0) + 1;
+    log(
+      'mil',
+      m.src === 'g' ? 'Ground air defence' : J.f ? J.f.pair.cs : 'Operations',
+      'Missile missed! The target dumped flares and broke hard.',
+      true,
+    );
+    act('The missile missed — the attacker evaded it. Another shot is possible.');
+    buildInc();
+  });
+  return true;
 }
 /* ---------- brief and hand over ---------- */
 const ASSESS = [
@@ -10434,7 +10873,7 @@ function resolve(code, I0) {
   $('#score').textContent = S.score;
   $('#scr').hidden = true;
   $('#ho').hidden = true;
-  $('#mission').hidden = true;
+  missionChip();
   buildInc();
   renderTrack();
   setTimeout(
@@ -10443,6 +10882,11 @@ function resolve(code, I0) {
   );
 }
 function showDebrief(I, code, pts, title, why, eye) {
+  // two cases can close at almost the same moment: the second debrief waits for the first
+  if (!$('#deb').hidden) {
+    (S.debQ || (S.debQ = [])).push([I, code, pts, title, why, eye]);
+    return;
+  }
   S.modal = true;
   endCall('silent');
   S.cam = null;
@@ -10473,10 +10917,16 @@ function showDebrief(I, code, pts, title, why, eye) {
   $('#debGo').onclick = () => {
     $('#deb').hidden = true;
     S.modal = false;
-    S.inc = null;
-    S.nextInc = S.tut ? 1e9 : S.t + incGap();
+    dropInc(I);
+    if (S.tut) S.nextInc = 1e9;
+    else if (!openIncs().length) S.nextInc = S.t + incGap();
     buildInc();
+    renderTrack();
     tutTick();
+    if (S.debQ && S.debQ.length) {
+      showDebrief(...S.debQ.shift());
+      return;
+    }
     if (G.story && ST.dayDone >= ST.plan.quota)
       setTimeout(() => {
         if (!S.modal && G.story) storyDayEnd(false);
@@ -10546,10 +10996,10 @@ function showReport(relieved) {
   $('#keep').onclick = () => {
     $('#deb').hidden = true;
     S.modal = false;
-    if (S.inc && S.inc.done) {
-      S.inc = null;
-      S.nextInc = S.t + incGap();
-    }
+    S.debQ = [];
+    const closed = S.incs.filter(x => x.done);
+    for (const x of closed) dropInc(x);
+    if (closed.length && !openIncs().length) S.nextInc = S.t + incGap();
   };
 }
 $('#endShift').onclick = () => {
@@ -10751,10 +11201,9 @@ function callText(I) {
 }
 function startCall(I, txt, sub, who) {
   if (S.call) {
-    if (txt)
-      later(8, () => {
-        if (!I.done) startCall(I, txt, sub, who);
-      });
+    later(8, () => {
+      if (!I.done && (txt || !(I.engaged || I.settled))) startCall(I, txt, sub, who);
+    });
     return;
   }
   S.call = { I, txt: txt || callText(I), sub: sub || 'Zurich ACC supervisor', who: who || 'Swiss Radar' };
@@ -10776,6 +11225,9 @@ function startCall(I, txt, sub, who) {
 function answerCall() {
   const C = S.call;
   if (!C) return;
+  withInc(C.I, () => answerCallFor(C));
+}
+function answerCallFor(C) {
   clearInterval(ringT);
   clearTimeout(callTO);
   const I = C.I;
@@ -10803,6 +11255,9 @@ function answerCall() {
 function endCall(how) {
   const C = S.call;
   if (!C) return;
+  withInc(C.I, () => endCallFor(C, how));
+}
+function endCallFor(C, how) {
   clearInterval(ringT);
   clearTimeout(callTO);
   S.call = null;
@@ -11881,10 +12336,18 @@ function evacTargetOf(I) {
   const th = I && !I.done ? threatInfo(I) : null;
   return th && th.z !== CTR ? th : null;
 }
+// with several contacts, an evacuation belongs to the one heading for that area, else to the one on the panel
+function evacIncFor(z) {
+  return (
+    openIncs().find(J => (evacTargetOf(J) && evKey(evacTargetOf(J).z) === evKey(z)) || evKey(J.zone) === evKey(z)) ||
+    fI()
+  );
+}
 function evacuate(z) {
   if (!z || !S.evac || S.evac[evKey(z)] || !S.run) return;
-  const I = S.inc && !S.inc.done ? S.inc : null,
-    th = evacTargetOf(I);
+  const I = evacIncFor(z);
+  if (I && I !== S.inc) return withInc(I, () => evacuate(z));
+  const th = evacTargetOf(I);
   const e = { z, t0: S.t, I, prog: 0, toward: !!(th && evKey(th.z) === evKey(z)) };
   S.evac[evKey(z)] = e;
   engage && I && engage();
@@ -11940,7 +12403,7 @@ function renderZone() {
   const z = S.zsel,
     el = $('#selBody'),
     e = S.evac && S.evac[evKey(z)],
-    I = S.inc && !S.inc.done ? S.inc : null,
+    I = evacIncFor(z),
     th = evacTargetOf(I),
     here = th && evKey(th.z) === evKey(z);
   $('#selTitle').textContent = z.name;
@@ -12024,6 +12487,9 @@ function select(o) {
   S.sel = o;
   if (o) S.zsel = null;
   if (o) sfx.click();
+  // picking a contact's track brings that case onto the panel
+  const J = incOf(o);
+  if (J) focusInc(J);
   const I = I_();
   if (I && o === I.ac && !I.noticed) {
     I.noticed = true;
@@ -12070,8 +12536,59 @@ function qraState(f, a) {
         : 0;
   return { idx, frac, closure, eta };
 }
+// one tab per known open contact, so you can see them all and switch between them
+let tabSig = '';
+function tabState(I) {
+  const f = I.f,
+    th = !settledCode(I) && !I.bombed ? threatInfo(I) : null;
+  if (settledCode(I)) return ['ok', 'solved — close it', ''];
+  if (th && th.z !== CTR) return ['bad', `→ ${th.z.short} ${mmss(th.eta)}`, 'hot'];
+  if (I.bombed) return ['bad', 'bombs fell — escaping', 'hot'];
+  if (f && f.state === 'escort') return ['run', 'fighters alongside', ''];
+  if (f && (f.state === 'dash' || f.state === 'launch')) return ['run', 'fighters on the way', ''];
+  if (!I.noticed) return ['bad', 'not opened yet', 'hot'];
+  return ['', 'open', ''];
+}
+function renderTabs() {
+  const el = $('#tabs');
+  if (!el) return;
+  const L = openIncs().filter(I => I.noticed || I.engaged || I.calledAt);
+  if (L.length < 2 || S.tut) {
+    el.hidden = true;
+    tabSig = '';
+    return;
+  }
+  el.hidden = false;
+  const sig = L.map(I => `${I.ac.id}${I === S.focus ? '*' : ''}`).join() + '|' + (S.sel && S.sel.id);
+  if (sig !== tabSig) {
+    tabSig = sig;
+    el.innerHTML = L.map(
+      (I, i) =>
+        `<button class="ctab${I === S.focus && S.sel === I.ac ? ' on' : ''}" data-c="${i}"><span class="dot"></span><b>${esc(I.ac.hidden ? 'Unknown track' : I.ac.cs)}</b><small></small></button>`,
+    ).join('');
+    for (const b of el.querySelectorAll('.ctab'))
+      b.onclick = () => {
+        const I = L[+b.dataset.c];
+        if (I && !I.done && !I.ac.gone) {
+          select(I.ac);
+          centerOn(I.ac);
+        }
+      };
+  }
+  // the status lines change every second: update them in place so a click is never lost
+  el.querySelectorAll('.ctab').forEach((b, i) => {
+    const I = L[i],
+      [dot, txt, cls] = tabState(I);
+    b.querySelector('.dot').className = `dot ${dot}`;
+    b.querySelector('b').textContent = I.ac.hidden ? 'Unknown track' : I.ac.cs;
+    const s = b.querySelector('small');
+    s.textContent = txt;
+    s.className = cls;
+  });
+}
 function buildInc() {
-  const I = S.inc,
+  renderTabs();
+  const I = S.focus,
     box = $('#incBody');
   const show = I && !I.done && S.sel === I.ac;
   $('#selCard').classList.toggle('on', !!show);
@@ -12124,6 +12641,15 @@ function buildInc() {
     prog =
       !sc && (I.talked || (I.kind === 'hijackNeg' && I.flr === 2))
         ? `Complying: they agreed to land at ${a.apt ? a.apt.name : 'an airport'}. The hijackers are still on board — keep your fighters alongside until it lands.`
+        : !sc && I.feint && !I.feintDone
+          ? `It rocked wings and is turning toward ${I.feintTo.name}. Keep your fighters alongside and watch where it really goes.`
+          : '';
+  // the hijackers' demand: fall back (no signals or flares from three miles) or stay (they may hurt passengers)
+  const dem =
+    I.demand === 'open'
+      ? `<li>${dot('bad')}<div class="two"><button class="act" data-dem="back">Fall back to three miles</button><button class="act" data-dem="stay">Stay alongside</button></div><div class="st">The hijackers demand that your fighters move away. From three miles there are no signals or flares.</div></li>`
+      : I.demand === 'back'
+        ? `<li>${dot('run')}<button class="act" data-dem="close">Close in again</button><div class="st">Your pair is holding back at three miles: no signals or flares from there.</div></li>`
         : '';
   const advs = (I.advice || []).slice(-2),
     invs = invOptions(I),
@@ -12170,10 +12696,10 @@ function buildInc() {
        : ''
    }
    <li>${dot(I.hint ? 'ok' : '')}${I.hint ? `<div class="act" style="background:none;font-weight:500;line-height:1.35">Analyst: ${esc(HINTS[I.kind])}</div>` : `<button class="act hintb" id="bHint" title="Key: H" ${sc ? 'disabled' : ''}>Stuck? Ask the duty analyst for a hint (−10)</button>`}</li>
-   <li class="stg"><span>Get eyes on it</span></li>
-   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
-   <li>${dot(I.sig === 2 ? 'ok' : I.sig === -1 ? 'bad' : I.sig ? 'run' : '')}<button class="act" id="bSig" title="Key: W" ${!I.icpt || I.sig || I.pending || !f || f.state !== 'escort' ? 'disabled' : ''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt || !f || (f.state !== 'escort' && !I.sig) ? 'Needs fighters alongside' : I.sig === 2 ? 'Complying' : I.sig === -1 ? 'Ignored' : ''}</div></li>
-   <li>${dot(I.flr === 2 ? 'ok' : I.flr === -1 ? 'bad' : I.flr ? 'run' : '')}<button class="act" id="bFlr" title="Key: F" ${I.sig !== -1 || I.flr || I.pending || !f || f.state !== 'escort' ? 'disabled' : ''}>Fire warning flares</button><div class="st">${I.sig !== -1 && !I.flr ? 'Only after signals are ignored' : I.flr === 2 ? 'Complying' : I.flr === -1 ? 'Ignored' : ''}</div></li>
+   <li class="stg"><span>Get eyes on it</span></li>${dem}
+   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : I.pulled ? 'Your pair was pulled off to another contact. ' : ''}${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
+   <li>${dot(I.sig === 2 ? 'ok' : I.sig === -1 ? 'bad' : I.sig ? 'run' : '')}<button class="act" id="bSig" title="Key: W" ${!I.icpt || I.sig || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt || !f || (f.state !== 'escort' && !I.sig) ? 'Needs fighters alongside' : I.sig === 2 ? 'Complying' : I.sig === -1 ? 'Ignored' : ''}</div></li>
+   <li>${dot(I.flr === 2 ? 'ok' : I.flr === -1 ? 'bad' : I.flr ? 'run' : '')}<button class="act" id="bFlr" title="Key: F" ${I.sig !== -1 || I.flr || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Fire warning flares</button><div class="st">${I.sig !== -1 && !I.flr ? 'Only after signals are ignored' : I.flr === 2 ? 'Complying' : I.flr === -1 ? 'Ignored' : ''}</div></li>
    <li class="stg force"><span>Use of force (last resort)</span></li>
    <li>${dot(I.auth === 'granted' ? 'ok' : I.auth === 'denied' ? 'bad' : I.auth === 'pending' || I.brief === 'busy' ? 'run' : I.brief === 'done' ? 'ok' : '')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief || sc ? 'disabled' : ''}>${I.brief === 'done' ? `${aWho} briefed ✓` : I.brief === 'busy' ? 'Briefing…' : `Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief !== 'done' || I.auth === 'pending' || I.auth === 'granted' ? 'disabled' : ''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
    <li>${dot(I.fired ? 'bad' : sdNow ? 'run' : '')}<div class="two"><button class="act red ${I.armed === 'f' ? 'arm' : ''}" id="bFireF" ${fireF ? '' : 'disabled'}>${I.armed === 'f' ? (I.auth === 'granted' ? 'Confirm: fire' : 'Confirm: fire without permission') : 'Give order to fire'}</button><button class="act red ${I.armed === 'g' ? 'arm' : ''}" id="bFireG" ${fireG ? '' : 'disabled'}>${I.armed === 'g' ? (I.auth === 'granted' ? 'Confirm: launch' : 'Confirm: launch without permission') : 'Fire ground-to-air missile'}</button></div>
@@ -12198,6 +12724,7 @@ function buildInc() {
   $('#bSd').onclick = standDown;
   for (const b of box.querySelectorAll('[data-inv]')) b.onclick = () => investigate(b.dataset.inv);
   for (const b of box.querySelectorAll('[data-talk]')) b.onclick = () => sayTo(b.dataset.talk);
+  for (const b of box.querySelectorAll('[data-dem]')) b.onclick = () => demand(b.dataset.dem);
   $('#bFireF').onclick = () => fire('f');
   $('#bFireG').onclick = () => fire('g');
   if (f)
@@ -12209,7 +12736,7 @@ function buildInc() {
 }
 let lastSig = '';
 function updInc(fromBuild) {
-  const I = S.inc;
+  const I = S.focus;
   if (!I || I.done || S.sel !== I.ac || !$('#threat')) return;
   const a = I.ac,
     f = I.f;
@@ -12254,6 +12781,12 @@ function updInc(fromBuild) {
     I.stood,
     (I.advice || []).length,
     I.talked,
+    I.demand,
+    !!(f && f.far),
+    !!I.feint,
+    !!I.feintDone,
+    I.zone && evKey(I.zone),
+    !!I.pulled,
     PAIRS.map(p => p.state).join(),
     S.fighters.map(x => x.state).join(),
     !!inGbad(a),
@@ -12309,7 +12842,7 @@ function renderTrack() {
     $('#accWrap').hidden = true;
     return;
   }
-  const I = I_(),
+  const I = incOf(a),
     isInc = I && I.ac === a;
   if (a.isF) {
     $('#accWrap').hidden = true;
@@ -12423,7 +12956,7 @@ function updRadio() {
   const a = S.sel,
     el = $('#radio .msgs');
   if (!el || !a || a.isF) return;
-  const I = I_(),
+  const I = incOf(a),
     isInc = I && I.ac === a,
     busy = isInc ? !!I.pending || I.guardTries >= 3 : a.busy && S.t < a.busy;
   for (const b of el.querySelectorAll('button')) b.disabled = !!busy;
@@ -12662,14 +13195,14 @@ function draw(ts) {
   }
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 4]);
-  const tz = S.inc && !S.inc.done && S.inc.zone && S.inc.zone.mil ? S.inc.zone : null;
-  for (const z of [...ZONES, CTR, ...(tz ? [tz] : [])]) {
+  const tzs = milTargets();
+  for (const z of [...ZONES, CTR, ...tzs]) {
     ctx.strokeStyle = z === CTR ? 'rgba(255,90,74,.35)' : 'rgba(255,90,74,.7)';
     ctx.beginPath();
     ctx.arc(X(z), Y(z), Math.max(4, z.r * k), 0, 7);
     ctx.stroke();
   }
-  if (tz) {
+  for (const tz of tzs) {
     ctx.setLineDash([]);
     ctx.font = '12px "Barlow Semi Condensed",sans-serif';
     ctx.fillStyle = 'rgba(255,140,128,.95)';
@@ -12929,7 +13462,7 @@ function draw(ts) {
       y = Y(a);
     if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
     const sel = a === S.sel,
-      red = a.inc && S.inc && !S.inc.done,
+      red = a.inc && !!incOf(a),
       ident = a.ident > S.t;
     let br = 1;
     if (sw != null) {
@@ -13219,10 +13752,10 @@ function zoneAt(e) {
     y = e.clientY - r.top,
     k = scale(),
     V = S.view,
-    tz = S.inc && !S.inc.done && S.inc.zone && S.inc.zone.mil ? S.inc.zone : null;
+    tzs = milTargets();
   let best = null,
     bd = 1e9;
-  for (const z of [...ZONES, ...(tz ? [tz] : [])]) {
+  for (const z of [...ZONES, ...tzs]) {
     const zx = W / 2 + (z.x - V.x) * k,
       zy = H / 2 - (z.y - V.y) * k,
       d = Math.hypot(zx - x, zy - y),
@@ -13330,8 +13863,7 @@ function frame(ts) {
       renderTrack();
       renderAcComms();
     }
-    const I = I_();
-    if (I && I.engaged) $('#mission').textContent = `Mission: ${I.ac.hidden ? 'unknown' : I.ac.cs}`;
+    missionChip();
   }
 }
 requestAnimationFrame(frame);
@@ -14249,7 +14781,7 @@ function stHud() {
   if (!G.story) return;
   const t = ST.plan.tension;
   $('#lvlTag').textContent =
-    `DAY ${ST.day} · ${MOOD(t).toUpperCase()} · CASE ${Math.min(ST.dayDone + (S.inc && !S.inc.done ? 1 : 0), ST.plan.quota)}/${ST.plan.quota}`;
+    `DAY ${ST.day} · ${MOOD(t).toUpperCase()} · CASE ${Math.min(ST.dayDone + openIncs().length, ST.plan.quota)}/${ST.plan.quota}`;
   $('#lvlTag').className = t >= 60 ? 'war' : '';
 }
 function stAfterCase(I, code, pts, title) {
@@ -15092,6 +15624,9 @@ function newShift(cfg) {
   S.zsel = null;
   S.evArm = null;
   S.inc = null;
+  S.incs = [];
+  S.focus = null;
+  S.debQ = [];
   S.incN = 0;
   S.shiftSaved = false;
   S.lastKinds = [];

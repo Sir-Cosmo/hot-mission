@@ -16,8 +16,9 @@ function guardText(a, m) {
 }
 function callGuard(a, m) {
   if (!a || a.gone || a.isF) return;
-  if (a.inc && S.inc && !S.inc.done && S.inc.ac === a) {
-    guard(m);
+  const J = incOf(a);
+  if (J) {
+    withInc(J, () => guard(m));
     return;
   }
   if (a.busy && S.t < a.busy) return;
@@ -188,6 +189,29 @@ function guard(m = 'contact') {
     } else if (k === 'enemyRecon') {
       xmit(a, '—', 'No reply on guard. Nobody may be on board to answer.', 'sys', { ops: true });
       act('No reply on guard. The speed and height fit an unmanned aircraft.');
+    } else if (k === 'hijackHostile' && !I.lied && roll('lie', 0.35)) {
+      // a lie: the story does not fit where it is really flying
+      I.lied = true;
+      I.answered = true;
+      const apt = [APT.LSZH, APT.LSGG, APT.LSZB].reduce((m, p) => (dist(a, p) < dist(a, m) ? p : m));
+      hear(`technical problem, diverting to ${apt.name}`);
+      xmit(
+        a,
+        a.tel,
+        `Swiss Air Force, ${a.tel}, sorry, we had an electrical problem. Diverting to ${apt.name}, everything under control.`,
+        'ac',
+        { ops: true },
+      );
+      act(`The crew answered: an electrical problem, diverting to ${apt.name}.`);
+      later(rnd(15, 25), () => {
+        if (I.done) return;
+        const off = Math.round(Math.abs(adiff(a.hdg, brg(a, apt))));
+        if (off < 40) return;
+        const txt = `Its heading does not fit a diversion to ${apt.name} — it is ${off}° off. I would not trust that call.`;
+        (I.advice || (I.advice = [])).push({ who: ADV.an, txt, st: 'hawk' });
+        log('adv', ADV.an, txt, true);
+        buildInc();
+      });
     } else if (k === 'hijackHostile' && Math.random() < 0.35) {
       hear('stay away from us');
       xmit(a, a.tel, 'Stay away from us.', 'ac', { ops: true });

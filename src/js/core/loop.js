@@ -28,8 +28,7 @@ function frame(ts) {
       renderTrack();
       renderAcComms();
     }
-    const I = I_();
-    if (I && I.engaged) $('#mission').textContent = `Mission: ${I.ac.hidden ? 'unknown' : I.ac.cs}`;
+    missionChip();
   }
 }
 requestAnimationFrame(frame);

@@ -18,8 +18,16 @@ function interceptEta(from, a, delay, spd) {
 let scrSel = 0;
 function pairOptions(I) {
   const out = [];
+  // a pair working another open contact can be pulled off it — that case is then left without fighters
+  const other = f => {
+    const J = (f.state === 'dash' || f.state === 'escort') && !f.after && incOf(f.tgt);
+    return J && J !== I ? J : null;
+  };
   const airs = S.fighters.filter(
-    f => (f.state === 'rtb' || f.state === 'cap' || f.after || (f.task && f.state !== 'launch')) && !f.gone && !f.bingo,
+    f =>
+      (f.state === 'rtb' || f.state === 'cap' || f.after || (f.task && f.state !== 'launch') || other(f)) &&
+      !f.gone &&
+      !f.bingo,
   );
   const sup = $('#supSonic').checked;
   for (const air of airs)
@@ -27,14 +35,17 @@ function pairOptions(I) {
       kind: 'air',
       f: air,
       pair: air.pair,
+      pull: !!other(air),
       eta: interceptEta(air, I.ac, 0, DASH(sup, air.pair)),
-      meta: air.task
-        ? `On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`
-        : air.after
-          ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`
-          : air.state === 'cap'
-            ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`
-            : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`,
+      meta: other(air)
+        ? `${air.state === 'escort' ? 'Alongside' : 'On the way to'} ${other(air).ac.hidden ? 'an unknown track' : other(air).ac.cs} (another contact) · fuel ${Math.round(air.fuel)}% · pull them off — that case loses its fighters`
+        : air.task
+          ? `On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`
+          : air.after
+            ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`
+            : air.state === 'cap'
+              ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`
+              : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`,
     });
   for (const p of PAIRS) {
     if (airs.some(f => f.pair === p)) continue;
@@ -51,7 +62,7 @@ function pairOptions(I) {
 }
 function openScramble() {
   const I = I_();
-  if (!I || I.scr || settledCode(I)) return;
+  if (!I || (I.scr && !I.pulled) || settledCode(I)) return;
   const a = I.ac;
   const opts = pairOptions(I);
   scrSel = opts.findIndex(o => o.kind === 'air' || o.ok);
@@ -59,7 +70,10 @@ function openScramble() {
     log('ops', 'Operations', 'No pair available right now.', true);
     return;
   }
-  scrSel = opts.reduce((m, o, i) => ((o.kind === 'air' || o.ok) && o.eta < opts[m].eta ? i : m), scrSel);
+  // the quickest pair is picked for you — but never one that would have to leave another contact
+  const free = o => (o.kind === 'air' || o.ok) && !o.pull;
+  if (opts.some(free)) scrSel = opts.findIndex(free);
+  scrSel = opts.reduce((m, o, i) => ((free(o) || (o.pull && !free(opts[m]))) && o.eta < opts[m].eta ? i : m), scrSel);
   $('#scrTgt').innerHTML =
     `<small>Target</small>${esc(a.hidden ? 'UNKNOWN TRACK' : a.cs)} · ${esc(flTxt(a.alt))} · HDG ${h3(a.hdg)} · ${Math.round(a.gs)} KT${a.sqk === '7500' || a.sqk === '7600' ? ' · SQK ' + a.sqk : ''}`;
   $('#scrPairs').innerHTML = opts
@@ -139,13 +153,14 @@ $('#supSonic').onchange = () => {
 function doScramble() {
   const I = I_();
   $('#scr').hidden = true;
-  if (!I || I.scr) return;
+  if (!I || (I.scr && !I.pulled)) return;
   const o = $('#scr')._opts && $('#scr')._opts[scrSel];
   if (!o) return;
   const sup = $('#supSonic').checked;
   const a = I.ac;
+  if (!I.scr) I.scrBeforeGuard = !I.guard;
   I.scr = 1;
-  I.scrBeforeGuard = !I.guard;
+  I.pulled = false;
   I.pair = o.pair;
   engage();
   const vec = h3(brg(o.kind === 'air' ? o.f : o.pair.base, a)),
@@ -166,6 +181,21 @@ function doScramble() {
     if (f.after) {
       f.after = false;
       log('ops', 'Operations', `${f.pair.cs} leaves its escort — needed elsewhere.`, true);
+    }
+    const J = incOf(f.tgt);
+    if (J && J !== I && !f.after) {
+      J.f = null;
+      J.pulled = true;
+      J.shadow = false;
+      log(
+        'ops',
+        'Operations',
+        `${f.pair.cs} pulled off ${J.ac.hidden ? 'the unknown track' : J.ac.cs} — needed elsewhere.`,
+        true,
+      );
+      withInc(J, () =>
+        act(`${f.pair.cs} was pulled off this contact and sent to ${a.hidden ? 'another track' : a.cs}.`),
+      );
     }
     if (f.task) {
       f.task = false;

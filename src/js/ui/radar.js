@@ -165,14 +165,14 @@ function draw(ts) {
   }
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 4]);
-  const tz = S.inc && !S.inc.done && S.inc.zone && S.inc.zone.mil ? S.inc.zone : null;
-  for (const z of [...ZONES, CTR, ...(tz ? [tz] : [])]) {
+  const tzs = milTargets();
+  for (const z of [...ZONES, CTR, ...tzs]) {
     ctx.strokeStyle = z === CTR ? 'rgba(255,90,74,.35)' : 'rgba(255,90,74,.7)';
     ctx.beginPath();
     ctx.arc(X(z), Y(z), Math.max(4, z.r * k), 0, 7);
     ctx.stroke();
   }
-  if (tz) {
+  for (const tz of tzs) {
     ctx.setLineDash([]);
     ctx.font = '12px "Barlow Semi Condensed",sans-serif';
     ctx.fillStyle = 'rgba(255,140,128,.95)';
@@ -432,7 +432,7 @@ function draw(ts) {
       y = Y(a);
     if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
     const sel = a === S.sel,
-      red = a.inc && S.inc && !S.inc.done,
+      red = a.inc && !!incOf(a),
       ident = a.ident > S.t;
     let br = 1;
     if (sw != null) {

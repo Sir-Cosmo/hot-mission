@@ -386,7 +386,7 @@ function stHud() {
   if (!G.story) return;
   const t = ST.plan.tension;
   $('#lvlTag').textContent =
-    `DAY ${ST.day} · ${MOOD(t).toUpperCase()} · CASE ${Math.min(ST.dayDone + (S.inc && !S.inc.done ? 1 : 0), ST.plan.quota)}/${ST.plan.quota}`;
+    `DAY ${ST.day} · ${MOOD(t).toUpperCase()} · CASE ${Math.min(ST.dayDone + openIncs().length, ST.plan.quota)}/${ST.plan.quota}`;
   $('#lvlTag').className = t >= 60 ? 'war' : '';
 }
 function stAfterCase(I, code, pts, title) {

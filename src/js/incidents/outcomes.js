@@ -548,7 +548,7 @@ function resolve(code, I0) {
   $('#score').textContent = S.score;
   $('#scr').hidden = true;
   $('#ho').hidden = true;
-  $('#mission').hidden = true;
+  missionChip();
   buildInc();
   renderTrack();
   setTimeout(
@@ -557,6 +557,11 @@ function resolve(code, I0) {
   );
 }
 function showDebrief(I, code, pts, title, why, eye) {
+  // two cases can close at almost the same moment: the second debrief waits for the first
+  if (!$('#deb').hidden) {
+    (S.debQ || (S.debQ = [])).push([I, code, pts, title, why, eye]);
+    return;
+  }
   S.modal = true;
   endCall('silent');
   S.cam = null;
@@ -587,10 +592,16 @@ function showDebrief(I, code, pts, title, why, eye) {
   $('#debGo').onclick = () => {
     $('#deb').hidden = true;
     S.modal = false;
-    S.inc = null;
-    S.nextInc = S.tut ? 1e9 : S.t + incGap();
+    dropInc(I);
+    if (S.tut) S.nextInc = 1e9;
+    else if (!openIncs().length) S.nextInc = S.t + incGap();
     buildInc();
+    renderTrack();
     tutTick();
+    if (S.debQ && S.debQ.length) {
+      showDebrief(...S.debQ.shift());
+      return;
+    }
     if (G.story && ST.dayDone >= ST.plan.quota)
       setTimeout(() => {
         if (!S.modal && G.story) storyDayEnd(false);
@@ -660,10 +671,10 @@ function showReport(relieved) {
   $('#keep').onclick = () => {
     $('#deb').hidden = true;
     S.modal = false;
-    if (S.inc && S.inc.done) {
-      S.inc = null;
-      S.nextInc = S.t + incGap();
-    }
+    S.debQ = [];
+    const closed = S.incs.filter(x => x.done);
+    for (const x of closed) dropInc(x);
+    if (closed.length && !openIncs().length) S.nextInc = S.t + incGap();
   };
 }
 $('#endShift').onclick = () => {

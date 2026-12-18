@@ -42,7 +42,9 @@ function stepAc(a, dt) {
   let tp = null;
   if (a.mode === 'route' || a.mode === 'follow') tp = a.route[a.wp];
   else if (a.mode === 'target') tp = a.tgt;
-  const want = a.mode === 'hdg' ? a.holdHdg : tp ? brg(a, tp) : a.hdg;
+  let want = a.mode === 'hdg' ? a.holdHdg : tp ? brg(a, tp) : a.hdg;
+  // an attacker that just defeated a missile turns hard left and right for a few seconds
+  if (a.jink > S.t) want = (want + Math.sin(S.t * 0.8) * 45 + 360) % 360;
   const rate = (a.kind === 'ga' ? 5 : 3) * dt,
     d = adiff(a.hdg, want);
   a.hdg = (a.hdg + clamp(d, -rate, rate) + 360) % 360;
@@ -65,7 +67,7 @@ function stepAc(a, dt) {
   a.vs = a.vs * 0.9 + (da / dt) * 60 * 0.1;
   let ts = a.cspd;
   if (a.kind !== 'ga' && a.kind !== 'mil') {
-    if (a.alt < 10000) ts = Math.min(ts, 250);
+    if (a.alt < 10000 && !a.fast) ts = Math.min(ts, 250);
     if (((a.kind === 'arr' && a.mode === 'route') || a.mode === 'follow') && remDist(a) < 14) ts = Math.min(ts, 165);
     if (a.mode === 'target' && dist(a, a.tgt) < 30) ts = Math.min(ts, 330);
   }
@@ -245,9 +247,12 @@ function stepF(f, dt) {
         `${f.pair.cs}, still alongside. Target ${flTxt(t.alt)}, heading ${h3(t.hdg)}, ${nearTown(t)}.${rem ? ' ' + rem : ''}`,
       );
     }
+    if (f.far && !incOf(t)) f.far = false;
+    // alongside, or three miles behind when told to hold back
+    const back = f.far ? 3 : 0.6;
     const off = {
-      x: t.x - 0.6 * Math.sin(t.hdg * D2R) + 0.45 * Math.cos(t.hdg * D2R),
-      y: t.y - 0.6 * Math.cos(t.hdg * D2R) - 0.45 * Math.sin(t.hdg * D2R),
+      x: t.x - back * Math.sin(t.hdg * D2R) + 0.45 * Math.cos(t.hdg * D2R),
+      y: t.y - back * Math.cos(t.hdg * D2R) - 0.45 * Math.sin(t.hdg * D2R),
     };
     const k = Math.min(1, dt * 0.9);
     f.x += (off.x - f.x) * k;
@@ -314,7 +319,7 @@ function stepM(m, dt) {
     mv = (m.spd * dt) / 3600;
   if (d <= mv + 0.15) {
     m.gone = true;
-    hit(t);
+    if (!missileMissed(m, t)) hit(t);
     return;
   }
   m.x += ((t.x - m.x) / d) * mv;
@@ -326,21 +331,26 @@ function update(dt) {
   for (const e of S.events.slice())
     if (S.t >= e.t) {
       S.events.splice(S.events.indexOf(e), 1);
-      e.fn();
+      if (e.inc && S.incs.includes(e.inc)) withInc(e.inc, e.fn);
+      else e.fn();
     }
   for (const a of S.ac) stepAc(a, dt);
-  for (const f of S.fighters) stepF(f, dt);
+  for (const f of S.fighters) {
+    const J = incOf(f.tgt);
+    if (J) withInc(J, () => stepF(f, dt));
+    else stepF(f, dt);
+  }
   for (const m of S.missiles) stepM(m, dt);
   for (const p of PAIRS)
     if (p.state === 'turn' && S.t >= p.readyAt) {
       p.state = 'ready';
       log('sys', 'Operations', `${p.cs} back on alert at ${p.base.name}.`, true);
     }
-  const I = S.inc;
-  if (I && !I.done) watchIncident(I);
+  for (const J of openIncs()) withInc(J, () => watchIncident(J));
   for (const a of S.ac)
     if (a.done && !a.gone) {
-      if (I && !I.done && a === I.ac) endOfRoute(I);
+      const J = incOf(a);
+      if (J) withInc(J, () => endOfRoute(J));
       a.gone = true;
     }
   S.ac = S.ac.filter(a => !a.gone);
@@ -353,7 +363,11 @@ function update(dt) {
   }
   if (G.story) stReadiness();
   stepEvac();
-  if (!I && S.t >= S.nextInc && !(G.story && S.incN >= ST.plan.quota)) {
+  if (
+    openIncs().length < (S.tut ? 1 : LEVELS[G.lvl].most) &&
+    S.t >= S.nextInc &&
+    !(G.story && S.incN >= ST.plan.quota)
+  ) {
     startIncident(nextKind());
     if (G.story) stHud();
   }
@@ -362,7 +376,7 @@ function update(dt) {
   if (S.nextAmb && S.t >= S.nextAmb) {
     const war = G.lvl === 'war';
     S.nextAmb = S.t + (war ? rnd(140, 240) : G.lvl === 'tense' ? rnd(380, 620) : rnd(600, 900));
-    if ((war || !I_()) && !S.call) ambientOps(war);
+    if ((war || !openIncs().length) && !S.call) ambientOps(war);
   }
 }
 

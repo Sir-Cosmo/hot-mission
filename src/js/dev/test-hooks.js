@@ -44,6 +44,13 @@ window.HM = {
   storyParl,
   storyStartShift,
   storyMenu,
+  openIncs,
+  incOf,
+  withInc,
+  focusInc,
+  pairOptions,
+  demand,
+  fI,
   // run the simulation for `sec` game seconds in the same 0.25 s steps the game loop uses (only while the
   // game itself would run: not paused by a dialog), then refresh the panels once
   ff(sec) {

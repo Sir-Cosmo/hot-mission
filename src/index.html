@@ -79,6 +79,7 @@
 <aside>
   <button id="aSplit" aria-label="Resize the side panel (drag, or use the arrow keys)" title="Drag to resize · double-click to reset"></button>
   <div id="aTop">
+  <nav id="tabs" hidden aria-label="Open contacts"></nav>
   <section class="card" id="opsCard" hidden aria-live="polite"><h2><span id="ocTitle"></span><small id="ocSub"></small></h2><div class="oc"><p id="ocTxt"></p><div class="ocBtns" id="ocBtns"></div></div></section>
   <section class="card" id="selCard" aria-live="polite">
     <h2><span id="selTitle">Selected track</span><small id="selSub">click a blip</small></h2>
@@ -104,6 +105,7 @@
 <!-- @include css/parliament-cards.css -->
 <!-- @include css/tutorial.css -->
 <!-- @include css/incident-panel.css -->
+<!-- @include css/contacts.css -->
 <!-- @include css/setup-screen.css -->
 </style>
 <div class="modal" id="scr" hidden>
@@ -165,6 +167,8 @@
         <li>Not every red track is real trouble: wrong squawks, gliders, weather balloons, late crews. <b>Investigate</b> — call the airline, send a datalink message to the cockpit, check clearances — and <b>stand down</b> when it is nothing. Every scramble costs <b>trust</b> in Bern; lose it all and you are relieved of duty.</li>
         <li>Click a <b>protected area</b> (Bern, Zurich, Geneva, the nuclear plants) to <b>order an evacuation</b>. The police need about four minutes. It pays off when a hijacked or attacking aircraft is really heading there — an evacuation for nothing costs points and trust.</li>
         <li>The analyst and the liaison officer give advice. They are not always right.</li>
+        <li><b>More than one contact</b> can be open at once — two, or three on Brink of war. Each gets a tab in the side panel; click one to work on it. One pair cannot be in two places: you can pull a pair off one contact for another, but that case is then left without fighters.</li>
+        <li><b>They react to you.</b> A hijacker may dive low, turn for another target, lie on the radio or only pretend to follow your fighters. Hijackers may demand that the fighters back off. A strike pilot can dodge a missile, a drone may hide over a town, and intruders you showed the way out may come back.</li>
         <li><b>Story mode</b> runs over fifteen days. You begin with one Mirage pair on office-hours alert and no ground air defence. Each morning, ask <b>parliament</b> for one credit — more jets (Mirage, F/A-18, F-35), longer or faster alerts, or air defence. Five blocs weigh your trust, the world mood, the price, recent spending and what they remember of your work. Present one argument a day, get a rough count, then put it to the vote or withdraw — a wrong argument can turn members against you, a close count can go either way, and a defeat costs trust. The more you have already bought, the harder the next yes. The world gets tenser as the story goes on, and faster if your air force looks weak.</li>
         <li>In quiet moments, take on <b>live missions</b> and <b>requests</b> from Swiss Radar, Rega and the police — but your jets may be away when the real emergency starts.</li>
         <li>On <b>Brink of war</b>, foreign military aircraft cross the border with their transponders off. Not every intruder wants a fight: meet them, show them the way out, and only shoot when there is a real threat. When a military track is under three minutes from its target, ground air defence and fighters may fire in <b>self-defence</b> without waiting for permission. If bombs do fall, the attacker can still be brought down before it gets home.</li>
@@ -196,6 +200,7 @@
 <!-- @include js/incidents/guard-radio.js -->
 <!-- @include js/incidents/scramble.js -->
 <!-- @include js/incidents/escalation.js -->
+<!-- @include js/incidents/reactions.js -->
 <!-- @include js/incidents/handover.js -->
 <!-- @include js/incidents/false-alarms.js -->
 <!-- @include js/incidents/stand-down.js -->
