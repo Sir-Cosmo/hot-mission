@@ -478,7 +478,8 @@ function storyDayEnd(relieved) {
   <p class="note">Trust: ${t0} → <b>${t1}</b> · Story score: <b>${ST.total}</b></p>
   ${S.results.length ? `<h3>Today</h3><ol class="tl">${S.results.map(r => `<li><b>${esc(r.cs)}</b> — ${esc(r.title)} (${r.pts > 0 ? '+' : ''}${r.pts})</li>`).join('')}</ol>` : ''}
   ${trustSummary()}
-  <h3>Tomorrow</h3><p>World mood: <b>${esc(MOOD(nt))}</b>${nt > ST.plan.tension ? '' : ''}. ${ST.got.length ? `Arriving overnight: ${esc(ST.got.join('; '))}.` : ST.orders.length ? `Still on order: ${esc(ST.orders.map(o => o.name).join(', '))}.` : 'Nothing on order — tomorrow, think about asking parliament.'}</p>
+  ${final ? '' : `<h3>Tomorrow</h3><p>World mood: <b>${esc(MOOD(nt))}</b>${nt > ST.plan.tension ? '' : ''}. ${ST.got.length ? `Arriving overnight: ${esc(ST.got.join('; '))}.` : ST.orders.length ? `Still on order: ${esc(ST.orders.map(o => o.name).join(', '))}.` : 'Nothing on order — tomorrow, think about asking parliament.'}</p>`}
+
   <div class="btnrow"><button class="big" id="stNext">${final ? 'Read the ending' : `Day ${ST.day}: morning brief`}</button><button class="ghost" id="stMenu">Menu</button></div>`);
   $('#stNext').onclick = final ? storyEnding : storyBrief;
   $('#stMenu').onclick = storyMenu;

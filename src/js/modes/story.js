@@ -389,6 +389,8 @@ function stKeepClock() {
   ST.clock = S.t;
   stSave();
 }
+// the last day cannot be ended before its cases are done: ending it at once would win the best ending
+const stMustStay = () => !!G.story && !!ST && ST.day === 15 && !ST.ended && ST.inDay && ST.dayDone < ST.plan.quota;
 function stHud() {
   if (!G.story) return;
   const t = ST.plan.tension;

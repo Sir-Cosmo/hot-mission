@@ -585,7 +585,7 @@ function showDebrief(I, code, pts, title, why, eye) {
   <h3>Trust from Bern</h3>${I.trust && I.trust.length ? `<ul class="ledger">${I.trust.map(([d, w]) => `<li><span>${esc(w)}</span><b class="${d < 0 ? 'n' : 'p'}">${d > 0 ? '+' : ''}${d}</b></li>`).join('')}<li class="tot"><span>Trust now</span><b>${Math.round(S.trust)} / 100</b></li></ul>` : `<p class="note">No change — trust is ${Math.round(S.trust)} / 100.</p>`}
   ${I.briefs && I.briefs.length ? `<h3>Your handover ${I.briefs.length > 1 ? 'calls' : 'call'}</h3>${I.briefs.map(b => `<p class="note"><b style="color:var(--ink)">To ${esc(b.to)}:</b> “${esc(b.txt)}”${b.reply ? `<br><b style="color:var(--ink)">Reply:</b> “${esc(b.reply)}”` : ''}</p>`).join('')}` : ''}
   <p class="note">${esc(NOTES[(S.incN - 1) % NOTES.length])}</p>
-  <button class="big" id="debGo">Back to the scope</button><button class="big sec" id="debEnd">End shift</button>`;
+  <button class="big" id="debGo">Back to the scope</button>${stMustStay() ? '' : `<button class="big sec" id="debEnd">${G.story ? 'End day' : 'End shift'}</button>`}`;
   $('#deb').hidden = false;
   $('#ho').hidden = true;
   $('#debGo').focus();
@@ -607,7 +607,7 @@ function showDebrief(I, code, pts, title, why, eye) {
         if (!S.modal && G.story) storyDayEnd(false);
       }, 700);
   };
-  $('#debEnd').onclick = showReport;
+  if ($('#debEnd')) $('#debEnd').onclick = showReport;
 }
 function trustSummary() {
   const g = {};
@@ -625,6 +625,15 @@ function trustSummary() {
 }
 function showReport(relieved) {
   if (G.story) {
+    if (relieved !== true && stMustStay()) {
+      log(
+        'ops',
+        'Operations',
+        'Not today. The attack can come at any moment: stay at your post until it is over.',
+        true,
+      );
+      return;
+    }
     storyDayEnd(relieved === true);
     return;
   }
