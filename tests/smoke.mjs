@@ -55,4 +55,70 @@ for (const sc of scenarios) {
   await browser.close();
   report(!errors.length && radio, `phone: shift starts, radio window opens${errors.length ? ` (${errors[0]})` : ''}`);
 }
+// story: leaving mid-shift (for parliament, or closing the page) and coming back keeps the shift clock
+{
+  const browser = await launch();
+  const page = await prepare(browser);
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(pathToFileURL(file).href);
+  await advance(page, 500);
+  await page.click('.lvl:has(input[value=story])');
+  await page.click('#startBtn');
+  await advance(page, 500);
+  await page.click('#stGo');
+  await advance(page, 500);
+  await page.evaluate(() => window.HM.ff(900));
+  const left = await page.evaluate(() => window.HM.S.t);
+  await page.reload();
+  await advance(page, 500);
+  await page.click('#startBtn');
+  await advance(page, 500);
+  await page.click('#stParl');
+  await advance(page, 300);
+  await page.click('#stBack');
+  await advance(page, 300);
+  await page.click('#stGo');
+  await advance(page, 500);
+  const back = await page.evaluate(() => window.HM.S.t);
+  await browser.close();
+  report(
+    !errors.length && back > left - 61,
+    `story: the shift clock survives a trip to parliament (left at ${Math.round(left)} s, back at ${Math.round(back)} s)${errors.length ? ` (${errors[0]})` : ''}`,
+  );
+}
+// story: the last day cannot be ended before its cases are done (that used to win the best ending)
+{
+  const browser = await launch();
+  const page = await prepare(browser);
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(pathToFileURL(file).href);
+  await advance(page, 500);
+  await page.click('.lvl:has(input[value=story])');
+  await page.click('#startBtn');
+  await advance(page, 500);
+  await page.evaluate(() => {
+    const ST = window.HM.ST;
+    ST.day = 15;
+    ST.plan.quota = 4;
+    ST.plan.lvl = 'war';
+    window.HM.storyBrief();
+  });
+  await advance(page, 300);
+  await page.click('#stGo');
+  await advance(page, 500);
+  await page.evaluate(() => window.HM.ff(30));
+  await page.evaluate(() => document.querySelector('#endShift').click());
+  await advance(page, 500);
+  const r = await page.evaluate(() => ({
+    still: window.HM.ST.inDay && !window.HM.ST.ended && window.HM.S.run,
+    told: /stay at your post/.test(document.querySelector('#comms').textContent),
+  }));
+  await browser.close();
+  report(
+    !errors.length && r.still && r.told,
+    `story: day 15 cannot be ended before the attack is over${errors.length ? ` (${errors[0]})` : ''}`,
+  );
+}
 process.exit(failed ? 1 : 0);

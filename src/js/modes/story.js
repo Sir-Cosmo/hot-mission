@@ -382,6 +382,15 @@ function stReadiness() {
         : 'Standby — slower start';
   }
 }
+// save the shift clock every game minute, so leaving mid-shift (for parliament, or closing the page) resumes
+// at the time you left, not at the end of the last case
+function stKeepClock() {
+  if (!ST || G.story !== ST || !ST.inDay || S.t - (ST.clock || 0) < 60) return;
+  ST.clock = S.t;
+  stSave();
+}
+// the last day cannot be ended before its cases are done: ending it at once would win the best ending
+const stMustStay = () => !!G.story && !!ST && ST.day === 15 && !ST.ended && ST.inDay && ST.dayDone < ST.plan.quota;
 function stHud() {
   if (!G.story) return;
   const t = ST.plan.tension;
