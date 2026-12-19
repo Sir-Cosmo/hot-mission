@@ -6330,7 +6330,10 @@ function update(dt) {
     spawn(false);
     S.nextSpawn = S.t + rnd(5, 12);
   }
-  if (G.story) stReadiness();
+  if (G.story) {
+    stReadiness();
+    stKeepClock();
+  }
   stepEvac();
   if (
     openIncs().length < (S.tut ? 1 : LEVELS[G.lvl].most) &&
@@ -14784,6 +14787,13 @@ function stReadiness() {
         ? `On alert · ${ALERT_NAME[ST.speed]}`
         : 'Standby — slower start';
   }
+}
+// save the shift clock every game minute, so leaving mid-shift (for parliament, or closing the page) resumes
+// at the time you left, not at the end of the last case
+function stKeepClock() {
+  if (!ST || G.story !== ST || !ST.inDay || S.t - (ST.clock || 0) < 60) return;
+  ST.clock = S.t;
+  stSave();
 }
 function stHud() {
   if (!G.story) return;

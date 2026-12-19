@@ -361,7 +361,10 @@ function update(dt) {
     spawn(false);
     S.nextSpawn = S.t + rnd(5, 12);
   }
-  if (G.story) stReadiness();
+  if (G.story) {
+    stReadiness();
+    stKeepClock();
+  }
   stepEvac();
   if (
     openIncs().length < (S.tut ? 1 : LEVELS[G.lvl].most) &&
