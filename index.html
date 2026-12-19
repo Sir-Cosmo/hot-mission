@@ -1005,7 +1005,7 @@ aside > .card {
 }
 .qstats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   margin-top: 6px;
   font-family: var(--mono);
@@ -4551,7 +4551,8 @@ const FT = {
     sup: 700,
     fuel: 1.35,
     pow: 1,
-    load: 'Each jet: Mirage IIIS · AIM-9 Sidewinder missiles · two 30 mm cannon · flares',
+    load: 'Each jet: Mirage IIIS · 2 × AIM-9P Sidewinder · two 30 mm cannon · flares',
+    arms: [{ id: 'aim9', short: 'AIM-9P', name: 'AIM-9P Sidewinder', n: 2, fox: 'Fox two', ir: true }],
   },
   f18: {
     name: 'F/A-18C Hornet',
@@ -4560,7 +4561,11 @@ const FT = {
     sup: 760,
     fuel: 1,
     pow: 2.2,
-    load: 'Each jet: F/A-18C Hornet · AIM-120 and AIM-9X missiles · 20 mm gun · flares',
+    load: 'Each jet: F/A-18C Hornet · 2 × AIM-9X Sidewinder on the wingtips · 2 × AIM-120 AMRAAM · 20 mm gun · flares',
+    arms: [
+      { id: 'aim9x', short: 'AIM-9X', name: 'AIM-9X Sidewinder', n: 2, fox: 'Fox two', ir: true },
+      { id: 'aim120', short: 'AIM-120', name: 'AIM-120 AMRAAM', n: 2, fox: 'Fox three' },
+    ],
   },
   f35: {
     name: 'F-35A Lightning II',
@@ -4569,10 +4574,22 @@ const FT = {
     sup: 745,
     fuel: 0.8,
     pow: 3.5,
-    load: 'Each jet: F-35A Lightning II · AIM-120 missiles in internal bays · 25 mm gun · flares',
+    load: 'Each jet: F-35A Lightning II · 4 × AIM-120 AMRAAM in the internal bays · 25 mm gun · flares',
+    arms: [{ id: 'aim120', short: 'AIM-120', name: 'AIM-120 AMRAAM', n: 4, fox: 'Fox three' }],
   },
 };
 const fType = p => FT[(p && p.type) || 'f18'];
+// missiles a pair still carries (both jets together); a pair that lands with fewer is rearmed before its next alert
+const REARM = 240;
+const arms = p => p.arms || (p.arms = fType(p).arms.map(w => ({ ...w, n: w.n * 2 })));
+const armsLeft = p => arms(p).reduce((s, w) => s + w.n, 0);
+const armsFull = p => armsLeft(p) >= fType(p).arms.reduce((s, w) => s + w.n * 2, 0);
+const armsTxt = p =>
+  armsLeft(p)
+    ? arms(p)
+        .map(w => `${w.n} × ${w.short}`)
+        .join(' · ')
+    : 'none — Winchester';
 function setupPairs() {
   PAIRS.length = 0;
   GBAD.length = 0;
@@ -6076,6 +6093,7 @@ function stepF(f, dt) {
       f.gs = 180;
       f.alt = f.pair.base.elev;
       f.hdg = f.tgt ? brg(f, f.tgt) : (f.hdg + 180) % 360;
+      S.fx.push({ type: 'up', x: f.x, y: f.y, t: S.t, life: 8, rt: performance.now() });
       if (S.cam && S.cam.f === f) camShow('air', f);
       mil(f, `Airborne, two jets. Climbing angels ${Math.max(10, Math.round((f.tgt ? f.tgt.alt : 20000) / 1000))}.`);
       sfx.jet();
@@ -6264,8 +6282,14 @@ function stepF(f, dt) {
     if (dist(f, b) < 2) {
       f.gone = true;
       f.pair.state = 'turn';
-      f.pair.readyAt = S.t + 120;
-      log('sys', 'Operations', `${f.pair.cs} landed at ${b.name}, refuelling.`, true);
+      f.pair.rearm = !armsFull(f.pair);
+      f.pair.readyAt = S.t + 120 + (f.pair.rearm ? REARM : 0);
+      log(
+        'sys',
+        'Operations',
+        `${f.pair.cs} landed at ${b.name}, ${f.pair.rearm ? 'refuelling and loading new missiles' : 'refuelling'}.`,
+        true,
+      );
     }
   }
   const m = (f.gs * dt) / 3600;
@@ -6286,9 +6310,20 @@ function stepM(m, dt) {
   }
   const d = dist(m, t),
     mv = (m.spd * dt) / 3600;
+  if ((m.tr = (m.tr || 0) + dt) >= 0.25 && m.trail) {
+    m.tr = 0;
+    m.trail.push({ x: m.x, y: m.y });
+    if (m.trail.length > 24) m.trail.shift();
+  }
   if (d <= mv + 0.15) {
     m.gone = true;
-    if (!missileMissed(m, t)) hit(t);
+    if (!missileMissed(m, t)) {
+      m.res = 'hit';
+      hit(t);
+    } else {
+      m.res = 'miss';
+      S.fx.push({ type: 'miss', x: t.x, y: t.y, t: S.t, life: 12, rt: performance.now() });
+    }
     return;
   }
   m.x += ((t.x - m.x) / d) * mv;
@@ -6313,7 +6348,14 @@ function update(dt) {
   for (const p of PAIRS)
     if (p.state === 'turn' && S.t >= p.readyAt) {
       p.state = 'ready';
-      log('sys', 'Operations', `${p.cs} back on alert at ${p.base.name}.`, true);
+      p.arms = null;
+      log(
+        'sys',
+        'Operations',
+        `${p.cs} back on alert at ${p.base.name}${p.rearm ? `, fully armed: ${armsTxt(p)}` : ''}.`,
+        true,
+      );
+      p.rearm = false;
     }
   for (const J of openIncs()) withInc(J, () => watchIncident(J));
   for (const a of S.ac)
@@ -7343,7 +7385,8 @@ function pairOptions(I) {
     f =>
       (f.state === 'rtb' || f.state === 'cap' || f.after || (f.task && f.state !== 'launch') || other(f)) &&
       !f.gone &&
-      !f.bingo,
+      !f.bingo &&
+      armsLeft(f.pair) > 0,
   );
   const sup = $('#supSonic').checked;
   for (const air of airs)
@@ -7354,14 +7397,14 @@ function pairOptions(I) {
       pull: !!other(air),
       eta: interceptEta(air, I.ac, 0, DASH(sup, air.pair)),
       meta: other(air)
-        ? `${air.state === 'escort' ? 'Alongside' : 'On the way to'} ${other(air).ac.hidden ? 'an unknown track' : other(air).ac.cs} (another contact) · fuel ${Math.round(air.fuel)}% · pull them off — that case loses its fighters`
+        ? `${air.state === 'escort' ? 'Alongside' : 'On the way to'} ${other(air).ac.hidden ? 'an unknown track' : other(air).ac.cs} (another contact) · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · pull them off — that case loses its fighters`
         : air.task
-          ? `On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`
+          ? `On a live mission · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · abandon it and re-task`
           : air.after
-            ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`
+            ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · re-task`
             : air.state === 'cap'
-              ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`
-              : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`,
+              ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · commit`
+              : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · re-task`,
     });
   for (const p of PAIRS) {
     if (airs.some(f => f.pair === p)) continue;
@@ -7371,7 +7414,7 @@ function pairOptions(I) {
       pair: p,
       ok,
       eta: interceptEta(p.base, I.ac, p.delay, DASH(sup, p)),
-      meta: `${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok ? p.role : p.state === 'turn' ? `Refuelling — ready in ${mmss(p.readyAt - S.t)}` : 'Committed'}`,
+      meta: `${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok ? `${p.role} · missiles ${armsTxt(p)}` : p.state === 'turn' ? `${p.rearm ? 'Rearming and refuelling' : 'Refuelling'} — ready in ${mmss(p.readyAt - S.t)}` : 'Committed'}`,
     });
   }
   return out;
@@ -7477,6 +7520,7 @@ function doScramble() {
   if (!I.scr) I.scrBeforeGuard = !I.guard;
   I.scr = 1;
   I.pulled = false;
+  I.winch = false;
   I.pair = o.pair;
   engage();
   const vec = h3(brg(o.kind === 'air' ? o.f : o.pair.base, a)),
@@ -8025,7 +8069,11 @@ function fire(src) {
     );
   if (src === 'f') {
     const f = I.f;
-    if (!f || f.state !== 'escort') return;
+    if (!f || f.state !== 'escort' || !armsLeft(f.pair)) return;
+    // the closest-range missile first: a Sidewinder from alongside, an AMRAAM when the Sidewinders are gone
+    const w = arms(f.pair).find(x => x.n > 0);
+    w.n--;
+    const left = armsLeft(f.pair);
     I.fired = src;
     xmit(
       a,
@@ -8038,22 +8086,27 @@ function fire(src) {
       'aoc',
       { ops: true },
     );
+    const fox = w.fox;
     mil(
       f,
-      ok
-        ? pick(['Fox two.', 'Fox two, fox two.', 'Copy, cleared hot. Fox two.'])
+      (ok
+        ? pick([`${fox}.`, `${fox}, ${fox.toLowerCase()}.`, `Copy, cleared hot. ${fox}.`])
         : pick([
-            'Copy, firing on your order. Fox two.',
-            'Understood, no authorization on our side — on your order. Fox two.',
-          ]),
+            `Copy, firing on your order. ${fox}.`,
+            `Understood, no authorization on our side — on your order. ${fox}.`,
+          ])) + ` ${w.short} away, ${left ? `${left} left` : 'Winchester'}.`,
     );
     act(
       ok
         ? `Ordered ${f.pair.cs} to fire.`
         : `Ordered ${f.pair.cs} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500, src: 'f' });
+    const m = { x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500, src: 'f', w: w.short, ir: !!w.ir, trail: [] };
+    S.missiles.push(m);
+    S.fx.push({ type: 'launch', x: f.x, y: f.y, t: S.t, life: 6, rt: performance.now() });
+    camShow('fox', f, { ac: a, m, d0: Math.max(0.1, dist(f, a)) });
     if (I.kind !== 'enemyStrike') f.state = 'rtb';
+    else if (!left) winchester(f);
   } else {
     const g = inGbad(a);
     if (!g) return;
@@ -8073,15 +8126,43 @@ function fire(src) {
     act(
       ok ? `Ordered ${g.name} to fire.` : `Ordered ${g.name} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200, src: 'g' });
+    const m = { x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200, src: 'g', trail: [] };
+    S.missiles.push(m);
+    S.fx.push({ type: 'launch', x: g.x, y: g.y, t: S.t, life: 6, rt: performance.now(), g: true });
+    camShow('fox', I.f || null, { ac: a, m, g, d0: Math.max(0.1, dist(g, a)) });
     if (I.f && I.f.state === 'escort' && I.kind !== 'enemyStrike') I.f.state = 'rtb';
   }
   sfx.launch();
+  flash();
   buildInc();
+}
+// out of missiles: the pair has nothing left to shoot with and goes home to rearm
+function winchester(f) {
+  if (f.winch) return;
+  f.winch = true;
+  later(4, () => {
+    if (f.gone) return;
+    mil(f, `${f.pair.cs}, Winchester — no missiles left. Returning to ${f.pair.base.name} to rearm.`);
+    if (f.state !== 'rtb') {
+      const J = incOf(f.tgt);
+      if (J && J.f === f) {
+        J.f = null;
+        J.pulled = true;
+        J.winch = true;
+        J.shadow = false;
+        withInc(J, () =>
+          act(`${f.pair.cs} is out of missiles and returning to rearm. Send another pair or use ground air defence.`),
+        );
+      }
+      f.state = 'rtb';
+      f.after = false;
+    }
+    if (S.inc) buildInc();
+  });
 }
 function hit(a) {
   a.gone = true;
-  S.fx.push({ type: 'x', x: a.x, y: a.y, t: S.t, life: 60 });
+  S.fx.push({ type: 'x', x: a.x, y: a.y, t: S.t, life: 60, rt: performance.now() });
   const pl = placeDesc(a);
   sfx.boom();
   log('bad', 'Operations', `Track ${a.cs} lost ${pl.txt}.`, true);
@@ -9126,7 +9207,7 @@ function standDown() {
       if (f.state === 'launch') {
         f.gone = true;
         f.pair.state = 'ready';
-      } else if (f.cap && f.fuel > 40) {
+      } else if (f.cap && f.fuel > 40 && armsLeft(f.pair)) {
         f.state = 'cap';
         f.tgt = null;
       } else {
@@ -10863,7 +10944,7 @@ function resolve(code, I0) {
               `${f.pair.cs}, copy, case closed. ${land ? `We stay with ${a.hidden ? 'the target' : a.cs} until it lands at ${land.name}.` : `We stay with ${a.hidden ? 'the target' : a.cs} until it is clear.`}`,
             );
         });
-      } else if (f.cap && f.fuel > 40) {
+      } else if (f.cap && f.fuel > 40 && armsLeft(f.pair)) {
         f.state = 'cap';
         f.tgt = null;
         later(6, () => {
@@ -11383,6 +11464,24 @@ const F18 = (() => {
   ); // wingtip missile
   both(
     [
+      [-0.4, 3.3, -0.32],
+      [-3.6, 3.3, -0.32],
+      [-3.6, 3.3, -0.62],
+      [-0.4, 3.3, -0.62],
+    ],
+    1,
+  ); // AIM-120 under the wing
+  both(
+    [
+      [-0.9, 3.3, -0.05],
+      [-2.6, 3.3, -0.05],
+      [-2.6, 3.3, -0.32],
+      [-0.9, 3.3, -0.32],
+    ],
+    0,
+  ); // its pylon
+  both(
+    [
       [-5.9, 1.2, 0.15],
       [-7.2, 3.3, 0.1],
       [-8.1, 3.3, 0.1],
@@ -11664,9 +11763,8 @@ function stageIdx(f) {
     t = S.t;
   return t < T.door0 ? 0 : t < T.eng ? 1 : t < T.taxi ? 2 : t < T.roll ? 3 : 4;
 }
-function jetState(i, f) {
+function jetState(i, f, t = S.t) {
   const T = qraT(f),
-    t = S.t,
     sp = TAXI[i],
     tA = T.taxi + (i ? 14 : 0),
     tB = T.roll + (i ? 3 : 0);
@@ -12043,6 +12141,38 @@ function drawQRA(c, w, h, C, el, ts) {
       c.stroke();
     });
   }
+  // take-off roll: afterburner light washing over the runway and exhaust haze rolling out behind
+  C.shake = 0;
+  jets.forEach((j, i) => {
+    if (!j.ab) return;
+    const q = P([j.x - 7, j.y, 0]);
+    if (q[2] > 1) {
+      const R = Math.max(10, (14 * FOC) / q[2]),
+        gl = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], R);
+      gl.addColorStop(0, `rgba(215,255,230,${0.3 + night * 0.45})`);
+      gl.addColorStop(1, 'rgba(215,255,230,0)');
+      c.fillStyle = gl;
+      c.beginPath();
+      c.ellipse(q[0], q[1], R, R * 0.32, 0, 0, 7);
+      c.fill();
+    }
+    const tB = T.roll + (i ? 3 : 0);
+    for (let k = 0; k < 24; k++) {
+      const te = tB + k * 0.3,
+        age = t - te;
+      if (age < 0 || age > 6) continue;
+      const e = jetState(i, f, te),
+        q2 = P([e.x - 9 - age * 4, e.y + Math.sin(k * 1.7) * age, e.z + 1.6 + age * 0.9]);
+      if (q2[2] < 1) continue;
+      const r = ((1.1 + age * 1.5) * FOC) / q2[2];
+      c.fillStyle = `rgba(175,200,188,${0.2 * (1 - age / 6) * (0.45 + lum * 0.55)})`;
+      c.beginPath();
+      c.arc(q2[0], q2[1], r, 0, 7);
+      c.fill();
+    }
+    // the closer the roaring jet, the harder the camera mast shakes
+    C.shake = Math.max(C.shake, 3.5 * clamp(1 - Math.abs(j.x) / 45, 0, 1));
+  });
   jets
     .filter(j => !(j.y > 33.5))
     .sort((a, b) => b.y - a.y)
@@ -12247,6 +12377,20 @@ function drawDrone(c, L) {
   c.arc(-0.44 * L, 0, 0.06 * L, 0, 7);
   c.fill();
 }
+function drawTgt(c, a, w, h, L, small) {
+  if (a.type === 'FGTR') {
+    c.save();
+    c.translate(-w * 0.12, -h * 0.1);
+    drawJet(c, w * 0.36, false);
+    c.restore();
+    c.save();
+    c.translate(w * 0.1, h * 0.08);
+    drawJet(c, w * 0.36, false);
+    c.restore();
+  } else if (a.type === 'FGTB') drawJet(c, w * 0.5, true);
+  else if (a.type === 'UAV') drawDrone(c, w * 0.6);
+  else drawLiner(c, L, small);
+}
 function drawFlir(c, w, h, C, el, ts) {
   c.fillStyle = '#0b100d';
   c.fillRect(0, 0, w, h);
@@ -12264,18 +12408,7 @@ function drawFlir(c, w, h, C, el, ts) {
     y = h * 0.52 + Math.cos(ts / 520) * 5 + Math.cos(ts / 83) * 1;
   c.save();
   c.translate(x, y);
-  if (a.type === 'FGTR') {
-    c.save();
-    c.translate(-w * 0.12, -h * 0.1);
-    drawJet(c, w * 0.36, false);
-    c.restore();
-    c.save();
-    c.translate(w * 0.1, h * 0.08);
-    drawJet(c, w * 0.36, false);
-    c.restore();
-  } else if (a.type === 'FGTB') drawJet(c, w * 0.5, true);
-  else if (a.type === 'UAV') drawDrone(c, w * 0.6);
-  else drawLiner(c, L, small, ts);
+  drawTgt(c, a, w, h, L, small);
   c.restore();
   c.strokeStyle = 'rgba(225,255,235,.85)';
   c.lineWidth = 1.2;
@@ -12296,6 +12429,372 @@ function drawFlir(c, w, h, C, el, ts) {
   camText(c, `VID  ${TYPES[a.type][0].toUpperCase()}`, 10, 24, 18, 'left', '#ffffff');
   camText(c, `${a.reg || ''} · ${flTxt(a.alt)} · ${Math.round(a.gs)} KT`, 10, h - 17, 12, 'left', '#a9d9bf');
 }
+/* ---------- chase camera: the pair climbing away after take-off ---------- */
+const CLOUDS = Array.from({ length: 16 }, (_, i) => [
+  (i * 397) % 1600,
+  ((i * 211) % 500) - 250,
+  500 + ((i * 89) % 700),
+  60 + ((i * 37) % 70),
+]);
+function drawChase(c, w, h, C, el, ts) {
+  const f = C.f,
+    p = f.pair,
+    lum = daylight(),
+    ct = el - 2.6,
+    v = f.sup ? 260 : 190,
+    alt = 250 + ct * 110,
+    bank = Math.sin(ct * 0.55) * 0.22;
+  const cp = [-62, -18 + Math.sin(ct * 0.5) * 4, 11 + Math.sin(ct * 0.37) * 2],
+    fw = V3.norm(V3.sub([-4, 4, 7], cp)),
+    rt = V3.norm(V3.cross(fw, [0, 0, 1])),
+    up = V3.cross(rt, fw);
+  FOC = w / 2 / Math.tan(24 * D2R);
+  const P = q => {
+    const d = V3.sub(q, cp),
+      z = V3.dot(d, fw);
+    return [w / 2 + (V3.dot(d, rt) / z) * FOC, h / 2 - (V3.dot(d, up) / z) * FOC, z];
+  };
+  c.save();
+  c.translate(w / 2, h / 2);
+  c.rotate(bank);
+  c.translate(-w / 2, -h / 2);
+  const hz = P([1e6, 0, -alt])[1];
+  let g = c.createLinearGradient(0, hz - h, 0, hz);
+  g.addColorStop(0, shade([34, 86, 62], lum));
+  g.addColorStop(1, shade([92, 150, 120], lum));
+  c.fillStyle = g;
+  c.fillRect(-w, -h, w * 3, hz + h + 1);
+  c.fillStyle = shade([12, 36, 24], lum);
+  c.fillRect(-w, hz, w * 3, h * 2);
+  // fields scrolling below
+  const cell = 420,
+    off = (ct * v) % cell;
+  for (let gx = 0; gx < 16; gx++)
+    for (let gy = -8; gy < 8; gy++) {
+      const x0 = gx * cell - off - 200,
+        y0 = gy * cell,
+        q = [
+          [x0, y0, -alt],
+          [x0 + cell, y0, -alt],
+          [x0 + cell, y0 + cell, -alt],
+          [x0, y0 + cell, -alt],
+        ].map(P);
+      if (q.some(e => e[2] < 1)) continue;
+      const n = (gx * 7 + gy * 13 + Math.floor((ct * v) / cell) * 7) % 5;
+      c.fillStyle = shade(
+        [
+          [16, 46, 30],
+          [20, 56, 36],
+          [14, 40, 27],
+          [24, 62, 42],
+          [18, 50, 33],
+        ][(n + 5) % 5],
+        lum,
+      );
+      c.beginPath();
+      q.forEach((e, i) => c[i ? 'lineTo' : 'moveTo'](e[0], e[1]));
+      c.closePath();
+      c.fill();
+    }
+  c.fillStyle = shade([22, 62, 42], lum * 0.9);
+  c.beginPath();
+  c.moveTo(-w, hz);
+  for (let i = 0; i <= 24; i++) c.lineTo(-w + (i / 24) * w * 3, hz - (8 + ((i * 53) % 29)) * (h / 300));
+  c.lineTo(w * 2, hz);
+  c.closePath();
+  c.fill();
+  // clouds the pair climbs through
+  const cl = CLOUDS.map(([x, y, z, r]) => ({
+    q: P([((x - ct * v * 1.6) % 1600) + (x - ct * v * 1.6 < 0 ? 1600 : 0) - 150, y, z - alt]),
+    r,
+  })).filter(e => e.q[2] > 8);
+  cl.sort((a, b) => b.q[2] - a.q[2]);
+  for (const { q, r } of cl) {
+    const R = (r * FOC) / q[2],
+      al = Math.min(0.45, Math.max(0, q[2] - 60) / 400) * (0.5 + lum * 0.5),
+      cg = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], R);
+    cg.addColorStop(0, `rgba(225,250,235,${al})`);
+    cg.addColorStop(1, 'rgba(225,250,235,0)');
+    c.fillStyle = cg;
+    c.beginPath();
+    c.ellipse(q[0], q[1], R, R * 0.55, 0, 0, 7);
+    c.fill();
+  }
+  const jets = [
+    { x: 0, y: 0, z: 0, psi: 0, pitch: 0.2, ab: ct < 4.5 ? 1 : 0, eng: 1, gear: 0, model: p.type },
+    {
+      x: -16 + Math.sin(ct * 0.8),
+      y: 12,
+      z: -1.2 + Math.sin(ct * 1.1) * 0.6,
+      psi: 0,
+      pitch: 0.2,
+      ab: ct < 4.8 ? 1 : 0,
+      eng: 1,
+      gear: 0,
+      model: p.type,
+    },
+  ];
+  // wingtip vortices streaming back
+  for (const j of jets)
+    for (const s of [-5.5, 5.5]) {
+      const a = P([j.x - 3, j.y - s, j.z + 1.9 + 0.1]),
+        b = P([j.x - 70, j.y - s, j.z + 1.9 - 12]);
+      if (a[2] < 1 || b[2] < 1) continue;
+      const lg = c.createLinearGradient(a[0], a[1], b[0], b[1]);
+      lg.addColorStop(0, 'rgba(235,255,245,.45)');
+      lg.addColorStop(1, 'rgba(235,255,245,0)');
+      c.strokeStyle = lg;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(a[0], a[1]);
+      c.lineTo(b[0], b[1]);
+      c.stroke();
+    }
+  jets
+    .map(j => ({ j, d: Math.hypot(j.x - cp[0], j.y - cp[1]) }))
+    .sort((a, b) => b.d - a.d)
+    .forEach(({ j }) => drawJet3D(c, P, j, ts, lum));
+  c.restore();
+  C.shake = jets[0].ab ? 1.2 : 0.4;
+  const ftAlt = Math.round((p.base.elev + alt * 3.28) / 100) * 100;
+  camText(c, `CAM 1 · CHASE · ${p.cs}`, 10, 8, 12, 'left');
+  camText(c, jets[0].ab ? 'AFTERBURNER · CLIMBING' : 'CLIMBING', 10, 24, 20, 'left', '#ffffff');
+  camText(c, `+${Math.floor(S.t - f.launchAt)}s`, w - 46, 8, 22, 'right');
+  camText(
+    c,
+    `ALT ${ftAlt} FT · ${f.sup ? 'SUPERSONIC' : 'BUSTER'} · ${armsLeft(p)} MISSILES`,
+    10,
+    h - 17,
+    11,
+    'left',
+    '#a9d9bf',
+  );
+}
+/* ---------- weapon camera: the missile from launch to impact ---------- */
+const DEBRIS = Array.from({ length: 24 }, (_, i) => [((i * 137.5) % 360) * D2R, 0.3 + ((i * 61) % 70) / 100]);
+function drawFox(c, w, h, C, el, ts) {
+  const m = C.m,
+    a = C.ac,
+    gb = !!C.g;
+  c.fillStyle = '#0b100d';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(120,140,130,.08)';
+  for (let i = 0; i < 6; i++) {
+    const x = ((i * 157 + ts / 6) % (w + 200)) - 100;
+    c.beginPath();
+    c.ellipse(w - x, h * (0.15 + i * 0.14), 90, 12, 0, 0, 7);
+    c.fill();
+  }
+  // progress follows the real missile, but never faster than the camera can show it
+  const us = m.gone ? 1 : clamp(1 - dist(m, a) / C.d0, 0, 1);
+  let u = Math.min(us, el / (gb ? 3 : 2.3));
+  if (!m.gone) u = Math.min(u, 0.96);
+  if (u >= 1 && C.imp == null) C.imp = el;
+  const ai = C.imp == null ? -1 : el - C.imp,
+    hitN = m.res === 'hit',
+    miss = m.res === 'miss';
+  const small = a.kind === 'ga',
+    L = w * (small ? 0.3 : 0.42),
+    tx = w * 0.62 + Math.sin(ts / 650) * 6 + (miss && ai >= 0 ? Math.sin(ai * 5) * w * 0.04 : 0),
+    ty = h * 0.42 + Math.cos(ts / 520) * 4 - (miss && ai >= 0 ? ai * h * 0.04 : 0);
+  const s0 = gb ? [w * 0.28, h * 1.1] : [w * 0.02, h * 0.92],
+    k0 = gb ? [w * 0.3, h * 0.15] : [w * 0.32, h * 0.78],
+    aim = m.ir ? [tx - L * 0.42, ty] : [tx, ty + h * 0.02];
+  const at = e => [
+    (1 - e) * (1 - e) * s0[0] + 2 * (1 - e) * e * k0[0] + e * e * aim[0],
+    (1 - e) * (1 - e) * s0[1] + 2 * (1 - e) * e * k0[1] + e * e * aim[1],
+  ];
+  const E = Math.pow(u, 1.3),
+    fade = ai < 0 ? 1 : Math.max(0, 1 - ai / 3);
+  // smoke trail, thick and old at the back, thin and hot at the front
+  for (let i = 1; i <= 32; i++) {
+    const e1 = E * ((i - 1) / 32),
+      e2 = E * (i / 32),
+      p1 = at(e1),
+      p2 = at(e2),
+      age = 1 - i / 32;
+    c.strokeStyle = `rgba(200,215,208,${(0.15 + (1 - age) * 0.4) * fade})`;
+    c.lineWidth = 2 + age * 14 + (ai > 0 ? ai * 4 : 0);
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(p1[0] + Math.sin(i + ts / 400) * age * 4, p1[1]);
+    c.lineTo(p2[0] + Math.sin(i + 1 + ts / 400) * age * 4, p2[1]);
+    c.stroke();
+  }
+  c.lineCap = 'butt';
+  if (gb && el < 1.4) {
+    // the launcher disappears in its own smoke
+    const r = 30 + el * 80,
+      sg = c.createRadialGradient(s0[0], s0[1], 0, s0[0], s0[1], r);
+    sg.addColorStop(0, `rgba(230,240,235,${0.6 * (1 - el / 1.4)})`);
+    sg.addColorStop(1, 'rgba(230,240,235,0)');
+    c.fillStyle = sg;
+    c.beginPath();
+    c.arc(s0[0], s0[1], r, 0, 7);
+    c.fill();
+  }
+  // the target: whole, jinking behind its flares, or breaking apart
+  if (!hitN || ai < 0.06) {
+    c.save();
+    c.translate(tx, ty);
+    drawTgt(c, a, w, h, L, small);
+    c.restore();
+  } else {
+    for (const sd of [-1, 1]) {
+      c.save();
+      c.translate(tx + sd * ai * L * 0.12, ty + ai * ai * h * 0.07 - sd * ai * h * 0.02);
+      c.rotate(sd * ai * 0.45);
+      c.beginPath();
+      c.rect(sd < 0 ? -w : -L * 0.08, -h, w, h * 2);
+      c.clip();
+      drawTgt(c, a, w, h, L, small);
+      c.restore();
+    }
+  }
+  if (miss && ai >= 0)
+    for (let k = 0; k < 10; k++) {
+      const fx = tx - L * 0.4 - ai * L * (0.15 + (k % 4) * 0.08),
+        fy = ty + ai * h * (0.05 + k * 0.025) + ai * ai * h * 0.04,
+        gl = c.createRadialGradient(fx, fy, 0, fx, fy, 12);
+      gl.addColorStop(0, `rgba(255,255,255,${Math.max(0, 1 - ai / 3.5)})`);
+      gl.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gl;
+      c.beginPath();
+      c.arc(fx, fy, 12, 0, 7);
+      c.fill();
+    }
+  // the missile itself, motor burning white hot
+  if (ai < 0 || (miss && ai < 0.5)) {
+    const e = ai < 0 ? E : 1,
+      p0 = at(Math.max(0, e - 0.02)),
+      p1 = at(e),
+      dx = p1[0] - p0[0],
+      dy = p1[1] - p0[1],
+      dl = Math.hypot(dx, dy) || 1,
+      ext = miss && ai >= 0 ? ai * w * 0.9 : 0,
+      mx = p1[0] + (dx / dl) * ext,
+      my = p1[1] + (dy / dl) * ext,
+      fl = 0.8 + 0.2 * Math.sin(ts / 17);
+    const pg = c.createRadialGradient(mx, my, 0, mx, my, 22 * fl);
+    pg.addColorStop(0, 'rgba(255,255,255,1)');
+    pg.addColorStop(0.3, 'rgba(255,255,255,.55)');
+    pg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = pg;
+    c.beginPath();
+    c.arc(mx, my, 22 * fl, 0, 7);
+    c.fill();
+    c.strokeStyle = '#c9d8cf';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(mx, my);
+    c.lineTo(mx + (dx / dl) * 16, my + (dy / dl) * 16);
+    c.stroke();
+    c.lineWidth = 1;
+  }
+  if (miss && ai >= 0.5 && ai < 1.1) {
+    // the missile runs out of energy and self-destructs well clear
+    const p1 = at(1),
+      p0 = at(0.98),
+      dl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1,
+      bx = p1[0] + ((p1[0] - p0[0]) / dl) * w * 0.45,
+      by = p1[1] + ((p1[1] - p0[1]) / dl) * w * 0.45,
+      q = (ai - 0.5) / 0.6;
+    c.strokeStyle = `rgba(255,255,255,${1 - q})`;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(bx, by, 4 + q * 30, 0, 7);
+    c.stroke();
+    c.lineWidth = 1;
+  }
+  C.shake = 0;
+  if (hitN && ai >= 0) {
+    const [ix, iy] = aim;
+    // fireball, burning debris and the smoke it leaves
+    for (let k = 0; k < 7; k++) {
+      const sx = ix + Math.sin(k * 2.1) * L * 0.12 * (1 + ai),
+        sy = iy + Math.cos(k * 1.7) * L * 0.06 * (1 + ai) + ai * h * 0.03,
+        r = L * (0.08 + ai * 0.09),
+        al = Math.max(0, Math.min(1, (ai - 0.3) * 2)) * Math.max(0, 1 - ai / 4) * 0.45;
+      c.fillStyle = `rgba(120,135,128,${al})`;
+      c.beginPath();
+      c.arc(sx, sy, r, 0, 7);
+      c.fill();
+    }
+    const R = L * 0.32 * Math.min(1, ai / 0.25) * (1 + ai * 0.25),
+      al = Math.max(0, 1 - ai / 2.6),
+      fg = c.createRadialGradient(ix, iy, 0, ix, iy, R);
+    fg.addColorStop(0, `rgba(255,255,255,${al})`);
+    fg.addColorStop(0.45, `rgba(235,245,240,${al * 0.8})`);
+    fg.addColorStop(1, 'rgba(160,175,168,0)');
+    c.fillStyle = fg;
+    c.beginPath();
+    c.arc(ix, iy, R, 0, 7);
+    c.fill();
+    for (const [an, sp] of DEBRIS) {
+      const d = sp * L * 0.7 * (1 - Math.exp(-ai * 2.2)),
+        dx = ix + Math.cos(an) * d,
+        dy = iy + Math.sin(an) * d * 0.7 + ai * ai * h * 0.05,
+        dal = Math.max(0, 1 - ai / (2 + sp));
+      c.strokeStyle = `rgba(150,165,158,${dal * 0.5})`;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(ix + Math.cos(an) * d * 0.6, iy + Math.sin(an) * d * 0.42 + ai * ai * h * 0.03);
+      c.lineTo(dx, dy);
+      c.stroke();
+      c.fillStyle = `rgba(255,255,255,${dal})`;
+      c.fillRect(dx - 1.5, dy - 1.5, 3, 3);
+    }
+    const fl = Math.max(0, 1 - ai / 0.3);
+    if (fl > 0) {
+      c.fillStyle = `rgba(255,255,255,${fl * 0.85})`;
+      c.fillRect(0, 0, w, h);
+    }
+    C.shake = 7 * Math.max(0, 1 - ai / 1.3);
+  }
+  // tracking brackets on the target
+  if (!(hitN && ai > 0)) {
+    const bw = L * 0.6,
+      bh = h * 0.2;
+    c.strokeStyle = 'rgba(225,255,235,.85)';
+    c.lineWidth = 1.2;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      c.beginPath();
+      c.moveTo(tx + sx * bw, ty + sy * (bh - 10));
+      c.lineTo(tx + sx * bw, ty + sy * bh);
+      c.lineTo(tx + sx * (bw - 14), ty + sy * bh);
+      c.stroke();
+    }
+  }
+  camText(
+    c,
+    gb ? `${C.g.name.toUpperCase()} · EO TRACKER` : `${C.f ? C.f.pair.cs : ''} · TGT POD · WHT HOT`,
+    10,
+    8,
+    12,
+    'left',
+  );
+  camText(c, `TOF ${(C.imp == null ? el : C.imp).toFixed(1)}s`, w - 46, 8, 14, 'right');
+  if (ai < 0) {
+    if (Math.sin(ts / 120) > -0.3)
+      camText(c, `${m.w || 'GROUND-TO-AIR'} · MISSILE AWAY`, 10, 24, 18, 'left', '#ffffff');
+  } else if (hitN) {
+    if (ai > 0.25) camText(c, 'SPLASH — TARGET DESTROYED', 10, 24, 20, 'left', '#ff8a7e');
+  } else if (miss) camText(c, 'MISS — FLARES, TARGET BROKE AWAY', 10, 24, 16, 'left', '#ffcf5a');
+  camText(
+    c,
+    `${a.reg || (a.hidden ? 'UNKNOWN' : a.cs) || ''} · ${flTxt(a.alt)} · ${Math.round(a.gs)} KT`,
+    10,
+    h - 17,
+    12,
+    'left',
+    '#a9d9bf',
+  );
+}
 function drawCam(ts) {
   const C = S.cam;
   if (!C || !CW || $('#cam').hidden) return;
@@ -12304,17 +12803,25 @@ function drawCam(ts) {
     h = CH,
     el = (performance.now() - C.t) / 1000;
   if (
-    (C.mode === 'air' && el > 7) ||
+    (C.mode === 'air' && el > 9) ||
     (C.mode === 'icpt' && el > 8) ||
-    (C.mode === 'launch' && C.f.state !== 'launch' && C.f.state !== 'dash')
+    (C.mode === 'launch' && C.f.state !== 'launch' && C.f.state !== 'dash') ||
+    (C.mode === 'fox' && ((C.imp != null && el - C.imp > 3.8) || (C.m.gone && !C.m.res) || el > 40))
   ) {
     S.cam = null;
     $('#cam').hidden = true;
     return;
   }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w, h);
+  const sk = C.shake || 0;
+  if (sk) c.translate((Math.random() - 0.5) * sk * 2, (Math.random() - 0.5) * sk * 2);
   if (C.mode === 'icpt') drawFlir(c, w, h, C, el, ts);
+  else if (C.mode === 'fox') drawFox(c, w, h, C, el, ts);
+  else if (C.mode === 'air' && el > 2.6) drawChase(c, w, h, C, el, ts);
   else drawQRA(c, w, h, C, el, ts);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.fillStyle = 'rgba(0,0,0,.16)';
   for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
   for (let i = 0; i < 50; i++) {
@@ -12642,7 +13149,7 @@ function buildInc() {
                 '. Brief early so the decision comes fast — it only costs trust (−2) if the case turns out harmless';
   const lockT = S.tut && I.auth !== 'granted',
     sdNow = I.auth !== 'granted' && imminent(I),
-    fireF = f && f.state === 'escort' && !I.fired && !lockT,
+    fireF = f && f.state === 'escort' && !I.fired && !lockT && armsLeft(f.pair) > 0,
     fireG = g && !I.fired && !lockT,
     posT = `${f && f.state === 'escort' ? 'Fighters in position' : 'Fighters not in position'} · ${g ? `within ${g.name} range` : GBAD.length ? 'outside ground air defence range (or too high)' : 'no ground air defence'}`;
   const sc = settledCode(I),
@@ -12705,13 +13212,13 @@ function buildInc() {
    }
    <li>${dot(I.hint ? 'ok' : '')}${I.hint ? `<div class="act" style="background:none;font-weight:500;line-height:1.35">Analyst: ${esc(HINTS[I.kind])}</div>` : `<button class="act hintb" id="bHint" title="Key: H" ${sc ? 'disabled' : ''}>Stuck? Ask the duty analyst for a hint (−10)</button>`}</li>
    <li class="stg"><span>Get eyes on it</span></li>${dem}
-   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : I.pulled ? 'Your pair was pulled off to another contact. ' : ''}${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
+   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : I.pulled ? (I.winch ? 'Your pair ran out of missiles and went home to rearm. ' : 'Your pair was pulled off to another contact. ') : ''}${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
    <li>${dot(I.sig === 2 ? 'ok' : I.sig === -1 ? 'bad' : I.sig ? 'run' : '')}<button class="act" id="bSig" title="Key: W" ${!I.icpt || I.sig || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt || !f || (f.state !== 'escort' && !I.sig) ? 'Needs fighters alongside' : I.sig === 2 ? 'Complying' : I.sig === -1 ? 'Ignored' : ''}</div></li>
    <li>${dot(I.flr === 2 ? 'ok' : I.flr === -1 ? 'bad' : I.flr ? 'run' : '')}<button class="act" id="bFlr" title="Key: F" ${I.sig !== -1 || I.flr || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Fire warning flares</button><div class="st">${I.sig !== -1 && !I.flr ? 'Only after signals are ignored' : I.flr === 2 ? 'Complying' : I.flr === -1 ? 'Ignored' : ''}</div></li>
    <li class="stg force"><span>Use of force (last resort)</span></li>
    <li>${dot(I.auth === 'granted' ? 'ok' : I.auth === 'denied' ? 'bad' : I.auth === 'pending' || I.brief === 'busy' ? 'run' : I.brief === 'done' ? 'ok' : '')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief || sc ? 'disabled' : ''}>${I.brief === 'done' ? `${aWho} briefed ✓` : I.brief === 'busy' ? 'Briefing…' : `Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief !== 'done' || I.auth === 'pending' || I.auth === 'granted' ? 'disabled' : ''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
-   <li>${dot(I.fired ? 'bad' : sdNow ? 'run' : '')}<div class="two"><button class="act red ${I.armed === 'f' ? 'arm' : ''}" id="bFireF" ${fireF ? '' : 'disabled'}>${I.armed === 'f' ? (I.auth === 'granted' ? 'Confirm: fire' : 'Confirm: fire without permission') : 'Give order to fire'}</button><button class="act red ${I.armed === 'g' ? 'arm' : ''}" id="bFireG" ${fireG ? '' : 'disabled'}>${I.armed === 'g' ? (I.auth === 'granted' ? 'Confirm: launch' : 'Confirm: launch without permission') : 'Fire ground-to-air missile'}</button></div>
-     <div class="st${sdNow && !I.fired ? ' sd' : ''}">${I.fired ? (I.unauth ? (I.selfDef ? 'Weapon released in self-defence' : 'Weapon released without permission') : 'Weapon released') : lockT ? 'Locked until authorization is granted' : I.auth === 'granted' ? posT : sdNow ? `<b>Imminent attack:</b> ground air defence and fighters may fire in self-defence — no penalty if it is a real attacker, a heavy one if it is not. ${posT}` : `No permission yet — you can still fire. Small penalty if it was a real threat, a heavy one if it was not. ${posT}`}</div></li>
+   <li>${dot(I.fired ? 'bad' : sdNow ? 'run' : '')}<div class="two"><button class="act red ${I.armed === 'f' ? 'arm' : ''}" id="bFireF" ${fireF ? '' : 'disabled'}>${I.armed === 'f' ? (I.auth === 'granted' ? 'Confirm: fire' : 'Confirm: fire without permission') : f && !armsLeft(f.pair) ? 'Winchester — no missiles' : `Give order to fire${f ? ` · ${armsLeft(f.pair)} left` : ''}`}</button><button class="act red ${I.armed === 'g' ? 'arm' : ''}" id="bFireG" ${fireG ? '' : 'disabled'}>${I.armed === 'g' ? (I.auth === 'granted' ? 'Confirm: launch' : 'Confirm: launch without permission') : 'Fire ground-to-air missile'}</button></div>
+     <div class="st${sdNow && !I.fired ? ' sd' : ''}">${I.fired ? (I.unauth ? (I.selfDef ? 'Weapon released in self-defence' : 'Weapon released without permission') : 'Weapon released') : f && !armsLeft(f.pair) ? `<b>Winchester:</b> ${esc(f.pair.cs)} has fired all its missiles and must rearm. Use ground air defence or send another pair.` : lockT ? 'Locked until authorization is granted' : I.auth === 'granted' ? posT : sdNow ? `<b>Imminent attack:</b> ground air defence and fighters may fire in self-defence — no penalty if it is a real attacker, a heavy one if it is not. ${posT}` : `No permission yet — you can still fire. Small penalty if it was a real threat, a heavy one if it was not. ${posT}`}</div></li>
    ${
      sc
        ? ''
@@ -12739,7 +13246,7 @@ function buildInc() {
     $('#qra').innerHTML =
       `<div class="qhead"><b>${esc(f.pair.cs)}</b><span>2 × ${esc(fType(f.pair).short)} · ${esc(f.pair.base.name)} · ${esc(f.pair.tails)}</span><span class="qeta" id="qEta"></span></div>
     <ol class="stages">${STAGES.map((s, i) => `<li data-i="${i}">${s}</li>`).join('')}</ol><div class="qbar"><i id="qBar"></i></div>
-    <div class="qstats"><span><small>Range</small><b id="qRng"></b></span><span><small>Closure</small><b id="qCl"></b></span><span><small>Fuel</small><b id="qFuel"></b></span><span><small>Speed</small><b id="qSpd"></b></span></div>`;
+    <div class="qstats"><span><small>Range</small><b id="qRng"></b></span><span><small>Closure</small><b id="qCl"></b></span><span><small>Fuel</small><b id="qFuel"></b></span><span><small>Missiles</small><b id="qMis"></b></span><span><small>Speed</small><b id="qSpd"></b></span></div>`;
   updInc(true);
 }
 let lastSig = '';
@@ -12791,6 +13298,7 @@ function updInc(fromBuild) {
     I.talked,
     I.demand,
     !!(f && f.far),
+    f && armsLeft(f.pair),
     !!I.feint,
     !!I.feintDone,
     I.zone && evKey(I.zone),
@@ -12823,6 +13331,8 @@ function updInc(fromBuild) {
     $('#qRng').textContent = Math.round(dist(f.state === 'launch' ? f.pair.base : f, a)) + ' nm';
     $('#qCl').textContent = f.state === 'dash' ? q.closure + ' kt' : '—';
     $('#qFuel').textContent = Math.round(f.fuel) + '%';
+    $('#qMis').textContent = armsLeft(f.pair) || 'Winchester';
+    $('#qMis').title = armsTxt(f.pair);
     $('#qSpd').textContent =
       f.state === 'launch' ? '—' : f.gs > 600 ? 'M' + (f.gs / 573).toFixed(2) : Math.round(f.gs) + ' kt';
   }
@@ -12856,7 +13366,7 @@ function renderTrack() {
     $('#accWrap').hidden = true;
     $('#selTitle').textContent = a.pair.cs;
     $('#selSub').textContent = 'Swiss Air Force';
-    el.innerHTML = `<dl class="trk"><dt>Aircraft</dt><dd>2 × ${esc(fType(a.pair).name)} · ${esc(a.pair.tails)}</dd><dt>Base</dt><dd>${esc(a.pair.base.name)}</dd><dt>Task</dt><dd>${esc({ launch: 'Starting up', dash: 'Intercept', escort: 'Escorting target', rtb: 'Returning to base', cap: 'Combat air patrol' }[a.state] || a.state)}</dd><dt>Altitude</dt><dd>${esc(flTxt(a.alt))}</dd><dt>Speed</dt><dd>${a.gs > 600 ? 'Mach ' + (a.gs / 573).toFixed(2) : Math.round(a.gs) + ' kt'}</dd><dt>Fuel</dt><dd>${Math.round(a.fuel)}%</dd></dl>`;
+    el.innerHTML = `<dl class="trk"><dt>Aircraft</dt><dd>2 × ${esc(fType(a.pair).name)} · ${esc(a.pair.tails)}</dd><dt>Base</dt><dd>${esc(a.pair.base.name)}</dd><dt>Task</dt><dd>${esc({ launch: 'Starting up', dash: 'Intercept', escort: 'Escorting target', rtb: 'Returning to base', cap: 'Combat air patrol' }[a.state] || a.state)}</dd><dt>Altitude</dt><dd>${esc(flTxt(a.alt))}</dd><dt>Speed</dt><dd>${a.gs > 600 ? 'Mach ' + (a.gs / 573).toFixed(2) : Math.round(a.gs) + ' kt'}</dd><dt>Fuel</dt><dd>${Math.round(a.fuel)}%</dd><dt>Missiles</dt><dd>${esc(armsTxt(a.pair))}</dd></dl>`;
     return;
   }
   if (a.prim) {
@@ -13438,28 +13948,28 @@ function draw(ts) {
     ctx.textBaseline = 'middle';
     ctx.fillText(`INT ${mmss(T)}`, ix + 13, iy);
   }
-  for (const x of S.fx) {
-    const age = S.t - x.t;
-    if (x.type === 'x') {
-      const al = Math.max(0, 1 - age / 60);
-      ctx.strokeStyle = `rgba(255,90,74,${al})`;
-      ctx.lineWidth = 2;
-      const px = X(x),
-        py = Y(x);
+  for (const x of S.fx) drawFx(x, X(x), Y(x), S.t - x.t, x.rt ? (ts - x.rt) / 1000 : S.t - x.t);
+  // a pair on the ground starting up: rings pulse out from its base, and an arc fills up to take-off
+  for (const f of S.fighters) {
+    if (f.state !== 'launch') continue;
+    const b = f.pair.base,
+      bx = X(b),
+      by = Y(b),
+      fr = clamp((S.t - f.t0) / f.pair.delay, 0, 1);
+    for (let i = 0; i < 3; i++) {
+      const u = (ts / 1400 + i / 3) % 1;
+      ctx.strokeStyle = `rgba(${MIL},${(1 - u) * 0.7})`;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(px - 7, py - 7);
-      ctx.lineTo(px + 7, py + 7);
-      ctx.moveTo(px + 7, py - 7);
-      ctx.lineTo(px - 7, py + 7);
+      ctx.arc(bx, by, 6 + u * 26, 0, 7);
       ctx.stroke();
-    } else if (x.type === 'flare') {
-      for (let i = 0; i < 8; i++) {
-        const an = (i * Math.PI) / 4 + age,
-          rr = 4 + age * 2;
-        ctx.fillStyle = `rgba(255,240,200,${Math.max(0, 1 - age / 10)})`;
-        ctx.fillRect(X(x) + rr * Math.cos(an) - 1, Y(x) + rr * Math.sin(an) - 1, 2, 2);
-      }
     }
+    ctx.strokeStyle = `rgba(${MIL},.9)`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(bx, by, 9, -Math.PI / 2, -Math.PI / 2 + fr * Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
   }
   hits = [];
   const boxes = [];
@@ -13585,12 +14095,7 @@ function draw(ts) {
       true,
     );
   }
-  for (const m of S.missiles) {
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(X(m), Y(m), 2.5, 0, 7);
-    ctx.fill();
-  }
+  for (const m of S.missiles) drawMissile(m, X, Y, ts);
   if (S.tut && S.tut.ring && !S.tut.ring.gone) {
     const r = S.tut.ring,
       x = X(r),
@@ -13631,6 +14136,172 @@ function draw(ts) {
   ctx.lineTo(W - 17, 86);
   ctx.closePath();
   ctx.fill();
+}
+// a missile on the scope: a widening smoke trail, a flickering motor and a seeker head that pulses
+function drawMissile(m, X, Y, ts) {
+  const x = X(m),
+    y = Y(m),
+    tr = (m.trail || []).concat([{ x: m.x, y: m.y }]);
+  ctx.lineCap = 'round';
+  for (let i = 1; i < tr.length; i++) {
+    const u = i / tr.length;
+    ctx.strokeStyle = `rgba(230,240,235,${u * 0.55})`;
+    ctx.lineWidth = 1 + (1 - u) * 5;
+    ctx.beginPath();
+    ctx.moveTo(X(tr[i - 1]), Y(tr[i - 1]));
+    ctx.lineTo(X(tr[i]), Y(tr[i]));
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  const fl = 0.75 + 0.25 * Math.sin(ts / 23),
+    g = ctx.createRadialGradient(x, y, 0, x, y, 12 * fl);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(255,220,140,.85)');
+  g.addColorStop(1, 'rgba(255,120,60,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, 12 * fl, 0, 7);
+  ctx.fill();
+  if (m.tgt && !m.tgt.gone) {
+    // the seeker's lock: a shrinking diamond on the target
+    const tx = X(m.tgt),
+      ty = Y(m.tgt),
+      r = 9 + 4 * Math.sin(ts / 70);
+    ctx.strokeStyle = 'rgba(255,90,74,.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - r);
+    ctx.lineTo(tx + r, ty);
+    ctx.lineTo(tx, ty + r);
+    ctx.lineTo(tx - r, ty);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+}
+// explosions, launches, misses and flares on the scope; `rt` counts real seconds so they play out even at high speed
+const FX_SPARKS = Array.from({ length: 18 }, (_, i) => [((i * 137.5) % 360) * D2R, 0.55 + ((i * 53) % 45) / 100]);
+function drawFx(x, px, py, age, rt) {
+  if (x.type === 'x') {
+    if (rt < 3.2) {
+      // the hit: a white flash, a fireball, a shock ring and burning debris
+      const fl = Math.max(0, 1 - rt / 0.35);
+      if (fl > 0) {
+        const g = ctx.createRadialGradient(px, py, 0, px, py, 70);
+        g.addColorStop(0, `rgba(255,255,255,${fl})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, 70, 0, 7);
+        ctx.fill();
+      }
+      const fb = Math.min(1, rt / 0.4) * 22 * (1 - Math.max(0, rt - 1.6) / 1.6),
+        al = Math.max(0, 1 - rt / 3.2);
+      if (fb > 0) {
+        const g = ctx.createRadialGradient(px, py, 0, px, py, fb);
+        g.addColorStop(0, `rgba(255,250,220,${al})`);
+        g.addColorStop(0.4, `rgba(255,170,60,${al * 0.9})`);
+        g.addColorStop(1, 'rgba(200,40,20,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, fb, 0, 7);
+        ctx.fill();
+      }
+      ctx.strokeStyle = `rgba(255,220,180,${Math.max(0, 1 - rt / 1.2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 8 + rt * 70, 0, 7);
+      ctx.stroke();
+      for (const [an, sp] of FX_SPARKS) {
+        const d = sp * 40 * (1 - Math.exp(-rt * 1.8)),
+          dx = px + Math.cos(an) * d,
+          dy = py + Math.sin(an) * d + rt * rt * 3;
+        ctx.fillStyle = `rgba(255,${150 + sp * 100},80,${al})`;
+        ctx.fillRect(dx - 1.5, dy - 1.5, 3, 3);
+        ctx.strokeStyle = `rgba(160,160,150,${al * 0.4})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px + Math.cos(an) * d * 0.5, py + Math.sin(an) * d * 0.5);
+        ctx.lineTo(dx, dy);
+        ctx.stroke();
+      }
+    }
+    const al = Math.max(0, 1 - age / 60);
+    ctx.strokeStyle = `rgba(255,90,74,${al})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px - 7, py - 7);
+    ctx.lineTo(px + 7, py + 7);
+    ctx.moveTo(px + 7, py - 7);
+    ctx.lineTo(px - 7, py + 7);
+    ctx.stroke();
+  } else if (x.type === 'launch') {
+    // launch flash and a puff of smoke where the missile left the rail (or the launcher)
+    if (rt > 2.5) return;
+    const al = Math.max(0, 1 - rt / 2.5),
+      r = 4 + rt * (x.g ? 26 : 16);
+    ctx.strokeStyle = `rgba(255,240,200,${al})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, 7);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(220,230,225,${al * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(px, py, r * 0.6, 0, 7);
+    ctx.fill();
+    ctx.lineWidth = 1;
+  } else if (x.type === 'miss') {
+    // the target dumps flares and the missile self-destructs off to the side
+    for (let i = 0; i < 10; i++) {
+      const an = (i * 0.63 + 2.2) % 6.28,
+        d = 4 + rt * (10 + (i % 3) * 6),
+        al = Math.max(0, 1 - rt / 4);
+      ctx.fillStyle = `rgba(255,235,170,${al})`;
+      ctx.fillRect(px + Math.cos(an) * d - 1.5, py + Math.sin(an) * d * 0.6 + rt * 4 - 1.5, 3, 3);
+    }
+    if (rt < 1.2) {
+      ctx.strokeStyle = `rgba(255,255,255,${1 - rt / 1.2})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px + 14, py - 10, 3 + rt * 14, 0, 7);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+    if (rt < 3) {
+      ctx.font = 'bold 12px "Share Tech Mono",monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = `rgba(255,207,90,${1 - rt / 3})`;
+      ctx.fillText('MISS', px, py - 18 - rt * 6);
+    }
+  } else if (x.type === 'flare') {
+    for (let i = 0; i < 12; i++) {
+      const an = (i * Math.PI) / 6 + age * 0.4,
+        rr = 4 + age * 2.2,
+        fall = age * age * 0.15,
+        al = Math.max(0, 1 - age / 10);
+      const fx = px + rr * Math.cos(an),
+        fy = py + rr * Math.sin(an) * 0.7 + fall;
+      ctx.fillStyle = `rgba(255,240,200,${al})`;
+      ctx.fillRect(fx - 1.5, fy - 1.5, 3, 3);
+      ctx.fillStyle = `rgba(255,200,120,${al * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 5, 0, 7);
+      ctx.fill();
+    }
+  } else if (x.type === 'up') {
+    // take-off: an afterburner burst at the end of the runway
+    if (rt > 2) return;
+    const al = 1 - rt / 2;
+    for (const r of [rt * 30, rt * 18]) {
+      ctx.strokeStyle = `rgba(${MIL},${al})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 4 + r, 0, 7);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+  }
 }
 function label(x, y, lines, col, boxes, force) {
   ctx.font = '12px "Share Tech Mono",monospace';

@@ -107,6 +107,7 @@ function stepF(f, dt) {
       f.gs = 180;
       f.alt = f.pair.base.elev;
       f.hdg = f.tgt ? brg(f, f.tgt) : (f.hdg + 180) % 360;
+      S.fx.push({ type: 'up', x: f.x, y: f.y, t: S.t, life: 8, rt: performance.now() });
       if (S.cam && S.cam.f === f) camShow('air', f);
       mil(f, `Airborne, two jets. Climbing angels ${Math.max(10, Math.round((f.tgt ? f.tgt.alt : 20000) / 1000))}.`);
       sfx.jet();
@@ -295,8 +296,14 @@ function stepF(f, dt) {
     if (dist(f, b) < 2) {
       f.gone = true;
       f.pair.state = 'turn';
-      f.pair.readyAt = S.t + 120;
-      log('sys', 'Operations', `${f.pair.cs} landed at ${b.name}, refuelling.`, true);
+      f.pair.rearm = !armsFull(f.pair);
+      f.pair.readyAt = S.t + 120 + (f.pair.rearm ? REARM : 0);
+      log(
+        'sys',
+        'Operations',
+        `${f.pair.cs} landed at ${b.name}, ${f.pair.rearm ? 'refuelling and loading new missiles' : 'refuelling'}.`,
+        true,
+      );
     }
   }
   const m = (f.gs * dt) / 3600;
@@ -317,9 +324,20 @@ function stepM(m, dt) {
   }
   const d = dist(m, t),
     mv = (m.spd * dt) / 3600;
+  if ((m.tr = (m.tr || 0) + dt) >= 0.25 && m.trail) {
+    m.tr = 0;
+    m.trail.push({ x: m.x, y: m.y });
+    if (m.trail.length > 24) m.trail.shift();
+  }
   if (d <= mv + 0.15) {
     m.gone = true;
-    if (!missileMissed(m, t)) hit(t);
+    if (!missileMissed(m, t)) {
+      m.res = 'hit';
+      hit(t);
+    } else {
+      m.res = 'miss';
+      S.fx.push({ type: 'miss', x: t.x, y: t.y, t: S.t, life: 12, rt: performance.now() });
+    }
     return;
   }
   m.x += ((t.x - m.x) / d) * mv;
@@ -344,7 +362,14 @@ function update(dt) {
   for (const p of PAIRS)
     if (p.state === 'turn' && S.t >= p.readyAt) {
       p.state = 'ready';
-      log('sys', 'Operations', `${p.cs} back on alert at ${p.base.name}.`, true);
+      p.arms = null;
+      log(
+        'sys',
+        'Operations',
+        `${p.cs} back on alert at ${p.base.name}${p.rearm ? `, fully armed: ${armsTxt(p)}` : ''}.`,
+        true,
+      );
+      p.rearm = false;
     }
   for (const J of openIncs()) withInc(J, () => watchIncident(J));
   for (const a of S.ac)

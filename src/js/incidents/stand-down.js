@@ -56,7 +56,7 @@ function standDown() {
       if (f.state === 'launch') {
         f.gone = true;
         f.pair.state = 'ready';
-      } else if (f.cap && f.fuel > 40) {
+      } else if (f.cap && f.fuel > 40 && armsLeft(f.pair)) {
         f.state = 'cap';
         f.tgt = null;
       } else {

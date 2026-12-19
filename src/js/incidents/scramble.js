@@ -27,7 +27,8 @@ function pairOptions(I) {
     f =>
       (f.state === 'rtb' || f.state === 'cap' || f.after || (f.task && f.state !== 'launch') || other(f)) &&
       !f.gone &&
-      !f.bingo,
+      !f.bingo &&
+      armsLeft(f.pair) > 0,
   );
   const sup = $('#supSonic').checked;
   for (const air of airs)
@@ -38,14 +39,14 @@ function pairOptions(I) {
       pull: !!other(air),
       eta: interceptEta(air, I.ac, 0, DASH(sup, air.pair)),
       meta: other(air)
-        ? `${air.state === 'escort' ? 'Alongside' : 'On the way to'} ${other(air).ac.hidden ? 'an unknown track' : other(air).ac.cs} (another contact) · fuel ${Math.round(air.fuel)}% · pull them off — that case loses its fighters`
+        ? `${air.state === 'escort' ? 'Alongside' : 'On the way to'} ${other(air).ac.hidden ? 'an unknown track' : other(air).ac.cs} (another contact) · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · pull them off — that case loses its fighters`
         : air.task
-          ? `On a live mission · fuel ${Math.round(air.fuel)}% · abandon it and re-task`
+          ? `On a live mission · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · abandon it and re-task`
           : air.after
-            ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · re-task`
+            ? `Escorting ${air.tgt ? air.tgt.cs : 'an aircraft'} after a closed case · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · re-task`
             : air.state === 'cap'
-              ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · commit`
-              : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · re-task`,
+              ? `On combat air patrol, ${nearTown(air)} · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · commit`
+              : `Airborne, returning to ${air.pair.base.name} · fuel ${Math.round(air.fuel)}% · missiles ${armsTxt(air.pair)} · re-task`,
     });
   for (const p of PAIRS) {
     if (airs.some(f => f.pair === p)) continue;
@@ -55,7 +56,7 @@ function pairOptions(I) {
       pair: p,
       ok,
       eta: interceptEta(p.base, I.ac, p.delay, DASH(sup, p)),
-      meta: `${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok ? p.role : p.state === 'turn' ? `Refuelling — ready in ${mmss(p.readyAt - S.t)}` : 'Committed'}`,
+      meta: `${p.base.name} · runway ${p.base.rwy} · ${p.tails}<br>${ok ? `${p.role} · missiles ${armsTxt(p)}` : p.state === 'turn' ? `${p.rearm ? 'Rearming and refuelling' : 'Refuelling'} — ready in ${mmss(p.readyAt - S.t)}` : 'Committed'}`,
     });
   }
   return out;
@@ -161,6 +162,7 @@ function doScramble() {
   if (!I.scr) I.scrBeforeGuard = !I.guard;
   I.scr = 1;
   I.pulled = false;
+  I.winch = false;
   I.pair = o.pair;
   engage();
   const vec = h3(brg(o.kind === 'air' ? o.f : o.pair.base, a)),

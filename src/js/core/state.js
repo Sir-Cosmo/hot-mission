@@ -180,7 +180,8 @@ const FT = {
     sup: 700,
     fuel: 1.35,
     pow: 1,
-    load: 'Each jet: Mirage IIIS · AIM-9 Sidewinder missiles · two 30 mm cannon · flares',
+    load: 'Each jet: Mirage IIIS · 2 × AIM-9P Sidewinder · two 30 mm cannon · flares',
+    arms: [{ id: 'aim9', short: 'AIM-9P', name: 'AIM-9P Sidewinder', n: 2, fox: 'Fox two', ir: true }],
   },
   f18: {
     name: 'F/A-18C Hornet',
@@ -189,7 +190,11 @@ const FT = {
     sup: 760,
     fuel: 1,
     pow: 2.2,
-    load: 'Each jet: F/A-18C Hornet · AIM-120 and AIM-9X missiles · 20 mm gun · flares',
+    load: 'Each jet: F/A-18C Hornet · 2 × AIM-9X Sidewinder on the wingtips · 2 × AIM-120 AMRAAM · 20 mm gun · flares',
+    arms: [
+      { id: 'aim9x', short: 'AIM-9X', name: 'AIM-9X Sidewinder', n: 2, fox: 'Fox two', ir: true },
+      { id: 'aim120', short: 'AIM-120', name: 'AIM-120 AMRAAM', n: 2, fox: 'Fox three' },
+    ],
   },
   f35: {
     name: 'F-35A Lightning II',
@@ -198,10 +203,22 @@ const FT = {
     sup: 745,
     fuel: 0.8,
     pow: 3.5,
-    load: 'Each jet: F-35A Lightning II · AIM-120 missiles in internal bays · 25 mm gun · flares',
+    load: 'Each jet: F-35A Lightning II · 4 × AIM-120 AMRAAM in the internal bays · 25 mm gun · flares',
+    arms: [{ id: 'aim120', short: 'AIM-120', name: 'AIM-120 AMRAAM', n: 4, fox: 'Fox three' }],
   },
 };
 const fType = p => FT[(p && p.type) || 'f18'];
+// missiles a pair still carries (both jets together); a pair that lands with fewer is rearmed before its next alert
+const REARM = 240;
+const arms = p => p.arms || (p.arms = fType(p).arms.map(w => ({ ...w, n: w.n * 2 })));
+const armsLeft = p => arms(p).reduce((s, w) => s + w.n, 0);
+const armsFull = p => armsLeft(p) >= fType(p).arms.reduce((s, w) => s + w.n * 2, 0);
+const armsTxt = p =>
+  armsLeft(p)
+    ? arms(p)
+        .map(w => `${w.n} × ${w.short}`)
+        .join(' · ')
+    : 'none — Winchester';
 function setupPairs() {
   PAIRS.length = 0;
   GBAD.length = 0;

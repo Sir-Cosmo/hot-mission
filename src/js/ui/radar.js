@@ -400,28 +400,28 @@ function draw(ts) {
     ctx.textBaseline = 'middle';
     ctx.fillText(`INT ${mmss(T)}`, ix + 13, iy);
   }
-  for (const x of S.fx) {
-    const age = S.t - x.t;
-    if (x.type === 'x') {
-      const al = Math.max(0, 1 - age / 60);
-      ctx.strokeStyle = `rgba(255,90,74,${al})`;
-      ctx.lineWidth = 2;
-      const px = X(x),
-        py = Y(x);
+  for (const x of S.fx) drawFx(x, X(x), Y(x), S.t - x.t, x.rt ? (ts - x.rt) / 1000 : S.t - x.t);
+  // a pair on the ground starting up: rings pulse out from its base, and an arc fills up to take-off
+  for (const f of S.fighters) {
+    if (f.state !== 'launch') continue;
+    const b = f.pair.base,
+      bx = X(b),
+      by = Y(b),
+      fr = clamp((S.t - f.t0) / f.pair.delay, 0, 1);
+    for (let i = 0; i < 3; i++) {
+      const u = (ts / 1400 + i / 3) % 1;
+      ctx.strokeStyle = `rgba(${MIL},${(1 - u) * 0.7})`;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(px - 7, py - 7);
-      ctx.lineTo(px + 7, py + 7);
-      ctx.moveTo(px + 7, py - 7);
-      ctx.lineTo(px - 7, py + 7);
+      ctx.arc(bx, by, 6 + u * 26, 0, 7);
       ctx.stroke();
-    } else if (x.type === 'flare') {
-      for (let i = 0; i < 8; i++) {
-        const an = (i * Math.PI) / 4 + age,
-          rr = 4 + age * 2;
-        ctx.fillStyle = `rgba(255,240,200,${Math.max(0, 1 - age / 10)})`;
-        ctx.fillRect(X(x) + rr * Math.cos(an) - 1, Y(x) + rr * Math.sin(an) - 1, 2, 2);
-      }
     }
+    ctx.strokeStyle = `rgba(${MIL},.9)`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(bx, by, 9, -Math.PI / 2, -Math.PI / 2 + fr * Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
   }
   hits = [];
   const boxes = [];
@@ -547,12 +547,7 @@ function draw(ts) {
       true,
     );
   }
-  for (const m of S.missiles) {
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(X(m), Y(m), 2.5, 0, 7);
-    ctx.fill();
-  }
+  for (const m of S.missiles) drawMissile(m, X, Y, ts);
   if (S.tut && S.tut.ring && !S.tut.ring.gone) {
     const r = S.tut.ring,
       x = X(r),
@@ -593,6 +588,172 @@ function draw(ts) {
   ctx.lineTo(W - 17, 86);
   ctx.closePath();
   ctx.fill();
+}
+// a missile on the scope: a widening smoke trail, a flickering motor and a seeker head that pulses
+function drawMissile(m, X, Y, ts) {
+  const x = X(m),
+    y = Y(m),
+    tr = (m.trail || []).concat([{ x: m.x, y: m.y }]);
+  ctx.lineCap = 'round';
+  for (let i = 1; i < tr.length; i++) {
+    const u = i / tr.length;
+    ctx.strokeStyle = `rgba(230,240,235,${u * 0.55})`;
+    ctx.lineWidth = 1 + (1 - u) * 5;
+    ctx.beginPath();
+    ctx.moveTo(X(tr[i - 1]), Y(tr[i - 1]));
+    ctx.lineTo(X(tr[i]), Y(tr[i]));
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  const fl = 0.75 + 0.25 * Math.sin(ts / 23),
+    g = ctx.createRadialGradient(x, y, 0, x, y, 12 * fl);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(255,220,140,.85)');
+  g.addColorStop(1, 'rgba(255,120,60,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, 12 * fl, 0, 7);
+  ctx.fill();
+  if (m.tgt && !m.tgt.gone) {
+    // the seeker's lock: a shrinking diamond on the target
+    const tx = X(m.tgt),
+      ty = Y(m.tgt),
+      r = 9 + 4 * Math.sin(ts / 70);
+    ctx.strokeStyle = 'rgba(255,90,74,.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - r);
+    ctx.lineTo(tx + r, ty);
+    ctx.lineTo(tx, ty + r);
+    ctx.lineTo(tx - r, ty);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+}
+// explosions, launches, misses and flares on the scope; `rt` counts real seconds so they play out even at high speed
+const FX_SPARKS = Array.from({ length: 18 }, (_, i) => [((i * 137.5) % 360) * D2R, 0.55 + ((i * 53) % 45) / 100]);
+function drawFx(x, px, py, age, rt) {
+  if (x.type === 'x') {
+    if (rt < 3.2) {
+      // the hit: a white flash, a fireball, a shock ring and burning debris
+      const fl = Math.max(0, 1 - rt / 0.35);
+      if (fl > 0) {
+        const g = ctx.createRadialGradient(px, py, 0, px, py, 70);
+        g.addColorStop(0, `rgba(255,255,255,${fl})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, 70, 0, 7);
+        ctx.fill();
+      }
+      const fb = Math.min(1, rt / 0.4) * 22 * (1 - Math.max(0, rt - 1.6) / 1.6),
+        al = Math.max(0, 1 - rt / 3.2);
+      if (fb > 0) {
+        const g = ctx.createRadialGradient(px, py, 0, px, py, fb);
+        g.addColorStop(0, `rgba(255,250,220,${al})`);
+        g.addColorStop(0.4, `rgba(255,170,60,${al * 0.9})`);
+        g.addColorStop(1, 'rgba(200,40,20,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, fb, 0, 7);
+        ctx.fill();
+      }
+      ctx.strokeStyle = `rgba(255,220,180,${Math.max(0, 1 - rt / 1.2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 8 + rt * 70, 0, 7);
+      ctx.stroke();
+      for (const [an, sp] of FX_SPARKS) {
+        const d = sp * 40 * (1 - Math.exp(-rt * 1.8)),
+          dx = px + Math.cos(an) * d,
+          dy = py + Math.sin(an) * d + rt * rt * 3;
+        ctx.fillStyle = `rgba(255,${150 + sp * 100},80,${al})`;
+        ctx.fillRect(dx - 1.5, dy - 1.5, 3, 3);
+        ctx.strokeStyle = `rgba(160,160,150,${al * 0.4})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px + Math.cos(an) * d * 0.5, py + Math.sin(an) * d * 0.5);
+        ctx.lineTo(dx, dy);
+        ctx.stroke();
+      }
+    }
+    const al = Math.max(0, 1 - age / 60);
+    ctx.strokeStyle = `rgba(255,90,74,${al})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px - 7, py - 7);
+    ctx.lineTo(px + 7, py + 7);
+    ctx.moveTo(px + 7, py - 7);
+    ctx.lineTo(px - 7, py + 7);
+    ctx.stroke();
+  } else if (x.type === 'launch') {
+    // launch flash and a puff of smoke where the missile left the rail (or the launcher)
+    if (rt > 2.5) return;
+    const al = Math.max(0, 1 - rt / 2.5),
+      r = 4 + rt * (x.g ? 26 : 16);
+    ctx.strokeStyle = `rgba(255,240,200,${al})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, 7);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(220,230,225,${al * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(px, py, r * 0.6, 0, 7);
+    ctx.fill();
+    ctx.lineWidth = 1;
+  } else if (x.type === 'miss') {
+    // the target dumps flares and the missile self-destructs off to the side
+    for (let i = 0; i < 10; i++) {
+      const an = (i * 0.63 + 2.2) % 6.28,
+        d = 4 + rt * (10 + (i % 3) * 6),
+        al = Math.max(0, 1 - rt / 4);
+      ctx.fillStyle = `rgba(255,235,170,${al})`;
+      ctx.fillRect(px + Math.cos(an) * d - 1.5, py + Math.sin(an) * d * 0.6 + rt * 4 - 1.5, 3, 3);
+    }
+    if (rt < 1.2) {
+      ctx.strokeStyle = `rgba(255,255,255,${1 - rt / 1.2})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px + 14, py - 10, 3 + rt * 14, 0, 7);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+    if (rt < 3) {
+      ctx.font = 'bold 12px "Share Tech Mono",monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = `rgba(255,207,90,${1 - rt / 3})`;
+      ctx.fillText('MISS', px, py - 18 - rt * 6);
+    }
+  } else if (x.type === 'flare') {
+    for (let i = 0; i < 12; i++) {
+      const an = (i * Math.PI) / 6 + age * 0.4,
+        rr = 4 + age * 2.2,
+        fall = age * age * 0.15,
+        al = Math.max(0, 1 - age / 10);
+      const fx = px + rr * Math.cos(an),
+        fy = py + rr * Math.sin(an) * 0.7 + fall;
+      ctx.fillStyle = `rgba(255,240,200,${al})`;
+      ctx.fillRect(fx - 1.5, fy - 1.5, 3, 3);
+      ctx.fillStyle = `rgba(255,200,120,${al * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 5, 0, 7);
+      ctx.fill();
+    }
+  } else if (x.type === 'up') {
+    // take-off: an afterburner burst at the end of the runway
+    if (rt > 2) return;
+    const al = 1 - rt / 2;
+    for (const r of [rt * 30, rt * 18]) {
+      ctx.strokeStyle = `rgba(${MIL},${al})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 4 + r, 0, 7);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+  }
 }
 function label(x, y, lines, col, boxes, force) {
   ctx.font = '12px "Share Tech Mono",monospace';
