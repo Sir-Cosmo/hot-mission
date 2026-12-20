@@ -530,7 +530,7 @@ function resolve(code, I0) {
               `${f.pair.cs}, copy, case closed. ${land ? `We stay with ${a.hidden ? 'the target' : a.cs} until it lands at ${land.name}.` : `We stay with ${a.hidden ? 'the target' : a.cs} until it is clear.`}`,
             );
         });
-      } else if (f.cap && f.fuel > 40) {
+      } else if (f.cap && f.fuel > 40 && armsLeft(f.pair)) {
         f.state = 'cap';
         f.tgt = null;
         later(6, () => {

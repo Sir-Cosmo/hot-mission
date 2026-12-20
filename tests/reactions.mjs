@@ -123,6 +123,45 @@ async function intercept({ page, E }, kind, force) {
   await s.page.close();
 }
 
+// each pair carries only its real missiles: out of them, it goes home and is rearmed before its next alert
+{
+  const s = await shift();
+  await intercept(s, 'enemyStrike', { strikeSwitch: false, miss: true });
+  const f = 'HM.S.focus.f';
+  report(await s.E(`HM.armsLeft(${f}.pair)===8`), 'an F/A-18 pair takes off with eight missiles');
+  await s.E("HM.fire('f')");
+  await s.E("HM.fire('f')");
+  await s.E('HM.ff(6)');
+  report(await s.E(`HM.armsLeft(${f}.pair)===7&&HM.S.focus.misses===1`), 'a shot uses one of them');
+  // skip ahead to the last missile
+  await s.E(`${f}.pair.arms.forEach(w=>(w.n=0));${f}.pair.arms[1].n=1`);
+  await s.E("HM.fire('f')");
+  await s.E("HM.fire('f')");
+  await s.E('HM.ff(6)');
+  const pair = await s.E('HM.PAIRS.findIndex(p=>p===HM.S.fighters[0].pair)');
+  const P = `HM.PAIRS[${pair}]`;
+  report(
+    await s.E(`HM.armsLeft(${P})===0&&HM.S.focus.misses===2&&!HM.S.focus.done`),
+    'the last missile misses too, the case goes on',
+  );
+  report(
+    await s.E(`!HM.S.focus.f&&HM.S.focus.pulled&&HM.S.fighters.some(x=>x.pair===${P}&&x.state==='rtb')`),
+    '… the pair calls Winchester and returns to base',
+  );
+  report(
+    await s.E(`!HM.pairOptions(HM.S.focus).some(o=>o.kind==='air'&&o.pair===${P})`),
+    '… and cannot be re-tasked without missiles',
+  );
+  for (let i = 0; i < 200 && (await s.E(`${P}.state!=='turn'`)); i++) await s.E('HM.ff(5)');
+  report(
+    await s.E(`${P}.state==='turn'&&${P}.rearm&&${P}.readyAt-HM.S.t>200`),
+    'after landing it is refuelled and rearmed, which takes longer',
+  );
+  for (let i = 0; i < 100 && (await s.E(`${P}.state!=='ready'`)); i++) await s.E('HM.ff(10)');
+  report(await s.E(`${P}.state==='ready'&&HM.armsLeft(${P})===8`), '… and is back on alert fully armed');
+  await s.page.close();
+}
+
 {
   const s = await shift();
   await intercept(s, 'enemyRecon', { hide: true });

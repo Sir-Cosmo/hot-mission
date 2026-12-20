@@ -437,7 +437,11 @@ function fire(src) {
     );
   if (src === 'f') {
     const f = I.f;
-    if (!f || f.state !== 'escort') return;
+    if (!f || f.state !== 'escort' || !armsLeft(f.pair)) return;
+    // the closest-range missile first: a Sidewinder from alongside, an AMRAAM when the Sidewinders are gone
+    const w = arms(f.pair).find(x => x.n > 0);
+    w.n--;
+    const left = armsLeft(f.pair);
     I.fired = src;
     xmit(
       a,
@@ -450,22 +454,27 @@ function fire(src) {
       'aoc',
       { ops: true },
     );
+    const fox = w.fox;
     mil(
       f,
-      ok
-        ? pick(['Fox two.', 'Fox two, fox two.', 'Copy, cleared hot. Fox two.'])
+      (ok
+        ? pick([`${fox}.`, `${fox}, ${fox.toLowerCase()}.`, `Copy, cleared hot. ${fox}.`])
         : pick([
-            'Copy, firing on your order. Fox two.',
-            'Understood, no authorization on our side — on your order. Fox two.',
-          ]),
+            `Copy, firing on your order. ${fox}.`,
+            `Understood, no authorization on our side — on your order. ${fox}.`,
+          ])) + ` ${w.short} away, ${left ? `${left} left` : 'Winchester'}.`,
     );
     act(
       ok
         ? `Ordered ${f.pair.cs} to fire.`
         : `Ordered ${f.pair.cs} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500, src: 'f' });
+    const m = { x: f.x, y: f.y, alt: f.alt, tgt: a, spd: 1500, src: 'f', w: w.short, ir: !!w.ir, trail: [] };
+    S.missiles.push(m);
+    S.fx.push({ type: 'launch', x: f.x, y: f.y, t: S.t, life: 6, rt: performance.now() });
+    camShow('fox', f, { ac: a, m, d0: Math.max(0.1, dist(f, a)) });
     if (I.kind !== 'enemyStrike') f.state = 'rtb';
+    else if (!left) winchester(f);
   } else {
     const g = inGbad(a);
     if (!g) return;
@@ -485,15 +494,43 @@ function fire(src) {
     act(
       ok ? `Ordered ${g.name} to fire.` : `Ordered ${g.name} to fire without permission${sd ? ' — self-defence' : ''}.`,
     );
-    S.missiles.push({ x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200, src: 'g' });
+    const m = { x: g.x, y: g.y, alt: 0, tgt: a, spd: 2200, src: 'g', trail: [] };
+    S.missiles.push(m);
+    S.fx.push({ type: 'launch', x: g.x, y: g.y, t: S.t, life: 6, rt: performance.now(), g: true });
+    camShow('fox', I.f || null, { ac: a, m, g, d0: Math.max(0.1, dist(g, a)) });
     if (I.f && I.f.state === 'escort' && I.kind !== 'enemyStrike') I.f.state = 'rtb';
   }
   sfx.launch();
+  flash();
   buildInc();
+}
+// out of missiles: the pair has nothing left to shoot with and goes home to rearm
+function winchester(f) {
+  if (f.winch) return;
+  f.winch = true;
+  later(4, () => {
+    if (f.gone) return;
+    mil(f, `${f.pair.cs}, Winchester — no missiles left. Returning to ${f.pair.base.name} to rearm.`);
+    if (f.state !== 'rtb') {
+      const J = incOf(f.tgt);
+      if (J && J.f === f) {
+        J.f = null;
+        J.pulled = true;
+        J.winch = true;
+        J.shadow = false;
+        withInc(J, () =>
+          act(`${f.pair.cs} is out of missiles and returning to rearm. Send another pair or use ground air defence.`),
+        );
+      }
+      f.state = 'rtb';
+      f.after = false;
+    }
+    if (S.inc) buildInc();
+  });
 }
 function hit(a) {
   a.gone = true;
-  S.fx.push({ type: 'x', x: a.x, y: a.y, t: S.t, life: 60 });
+  S.fx.push({ type: 'x', x: a.x, y: a.y, t: S.t, life: 60, rt: performance.now() });
   const pl = placeDesc(a);
   sfx.boom();
   log('bad', 'Operations', `Track ${a.cs} lost ${pl.txt}.`, true);

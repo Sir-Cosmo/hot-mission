@@ -194,7 +194,7 @@ function buildInc() {
                 '. Brief early so the decision comes fast — it only costs trust (−2) if the case turns out harmless';
   const lockT = S.tut && I.auth !== 'granted',
     sdNow = I.auth !== 'granted' && imminent(I),
-    fireF = f && f.state === 'escort' && !I.fired && !lockT,
+    fireF = f && f.state === 'escort' && !I.fired && !lockT && armsLeft(f.pair) > 0,
     fireG = g && !I.fired && !lockT,
     posT = `${f && f.state === 'escort' ? 'Fighters in position' : 'Fighters not in position'} · ${g ? `within ${g.name} range` : GBAD.length ? 'outside ground air defence range (or too high)' : 'no ground air defence'}`;
   const sc = settledCode(I),
@@ -257,13 +257,13 @@ function buildInc() {
    }
    <li>${dot(I.hint ? 'ok' : '')}${I.hint ? `<div class="act" style="background:none;font-weight:500;line-height:1.35">Analyst: ${esc(HINTS[I.kind])}</div>` : `<button class="act hintb" id="bHint" title="Key: H" ${sc ? 'disabled' : ''}>Stuck? Ask the duty analyst for a hint (−10)</button>`}</li>
    <li class="stg"><span>Get eyes on it</span></li>${dem}
-   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : I.pulled ? 'Your pair was pulled off to another contact. ' : ''}${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
+   <li>${dot(I.scr ? (I.icpt ? 'ok' : 'run') : '')}${f ? `<div class="qra" id="qra"></div>` : `<button class="act mil" id="bScr" title="Key: S" ${anyPair && !sc ? '' : 'disabled'}>Scramble fighters…</button>`}<div class="st">${f ? '' : I.pulled ? (I.winch ? 'Your pair ran out of missiles and went home to rearm. ' : 'Your pair was pulled off to another contact. ') : ''}${f ? '' : anyPair ? 'Opens the scramble order' : 'No pair ready — back on alert soon'}</div></li>
    <li>${dot(I.sig === 2 ? 'ok' : I.sig === -1 ? 'bad' : I.sig ? 'run' : '')}<button class="act" id="bSig" title="Key: W" ${!I.icpt || I.sig || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Intercept signals: rock wings, “follow me”</button><div class="st">${!I.icpt || !f || (f.state !== 'escort' && !I.sig) ? 'Needs fighters alongside' : I.sig === 2 ? 'Complying' : I.sig === -1 ? 'Ignored' : ''}</div></li>
    <li>${dot(I.flr === 2 ? 'ok' : I.flr === -1 ? 'bad' : I.flr ? 'run' : '')}<button class="act" id="bFlr" title="Key: F" ${I.sig !== -1 || I.flr || I.pending || !f || f.state !== 'escort' || f.far ? 'disabled' : ''}>Fire warning flares</button><div class="st">${I.sig !== -1 && !I.flr ? 'Only after signals are ignored' : I.flr === 2 ? 'Complying' : I.flr === -1 ? 'Ignored' : ''}</div></li>
    <li class="stg force"><span>Use of force (last resort)</span></li>
    <li>${dot(I.auth === 'granted' ? 'ok' : I.auth === 'denied' ? 'bad' : I.auth === 'pending' || I.brief === 'busy' ? 'run' : I.brief === 'done' ? 'ok' : '')}<div class="two"><button class="act" id="bBrief" title="Key: A" ${I.brief || sc ? 'disabled' : ''}>${I.brief === 'done' ? `${aWho} briefed ✓` : I.brief === 'busy' ? 'Briefing…' : `Brief the ${aWho}`}</button><button class="act" id="bAuth" title="Key: A (after the brief)" ${I.brief !== 'done' || I.auth === 'pending' || I.auth === 'granted' ? 'disabled' : ''}>Request permission to use force</button></div><div class="st">${esc(authSt)}</div></li>
-   <li>${dot(I.fired ? 'bad' : sdNow ? 'run' : '')}<div class="two"><button class="act red ${I.armed === 'f' ? 'arm' : ''}" id="bFireF" ${fireF ? '' : 'disabled'}>${I.armed === 'f' ? (I.auth === 'granted' ? 'Confirm: fire' : 'Confirm: fire without permission') : 'Give order to fire'}</button><button class="act red ${I.armed === 'g' ? 'arm' : ''}" id="bFireG" ${fireG ? '' : 'disabled'}>${I.armed === 'g' ? (I.auth === 'granted' ? 'Confirm: launch' : 'Confirm: launch without permission') : 'Fire ground-to-air missile'}</button></div>
-     <div class="st${sdNow && !I.fired ? ' sd' : ''}">${I.fired ? (I.unauth ? (I.selfDef ? 'Weapon released in self-defence' : 'Weapon released without permission') : 'Weapon released') : lockT ? 'Locked until authorization is granted' : I.auth === 'granted' ? posT : sdNow ? `<b>Imminent attack:</b> ground air defence and fighters may fire in self-defence — no penalty if it is a real attacker, a heavy one if it is not. ${posT}` : `No permission yet — you can still fire. Small penalty if it was a real threat, a heavy one if it was not. ${posT}`}</div></li>
+   <li>${dot(I.fired ? 'bad' : sdNow ? 'run' : '')}<div class="two"><button class="act red ${I.armed === 'f' ? 'arm' : ''}" id="bFireF" ${fireF ? '' : 'disabled'}>${I.armed === 'f' ? (I.auth === 'granted' ? 'Confirm: fire' : 'Confirm: fire without permission') : f && !armsLeft(f.pair) ? 'Winchester — no missiles' : `Give order to fire${f ? ` · ${armsLeft(f.pair)} left` : ''}`}</button><button class="act red ${I.armed === 'g' ? 'arm' : ''}" id="bFireG" ${fireG ? '' : 'disabled'}>${I.armed === 'g' ? (I.auth === 'granted' ? 'Confirm: launch' : 'Confirm: launch without permission') : 'Fire ground-to-air missile'}</button></div>
+     <div class="st${sdNow && !I.fired ? ' sd' : ''}">${I.fired ? (I.unauth ? (I.selfDef ? 'Weapon released in self-defence' : 'Weapon released without permission') : 'Weapon released') : f && !armsLeft(f.pair) ? `<b>Winchester:</b> ${esc(f.pair.cs)} has fired all its missiles and must rearm. Use ground air defence or send another pair.` : lockT ? 'Locked until authorization is granted' : I.auth === 'granted' ? posT : sdNow ? `<b>Imminent attack:</b> ground air defence and fighters may fire in self-defence — no penalty if it is a real attacker, a heavy one if it is not. ${posT}` : `No permission yet — you can still fire. Small penalty if it was a real threat, a heavy one if it was not. ${posT}`}</div></li>
    ${
      sc
        ? ''
@@ -291,7 +291,7 @@ function buildInc() {
     $('#qra').innerHTML =
       `<div class="qhead"><b>${esc(f.pair.cs)}</b><span>2 × ${esc(fType(f.pair).short)} · ${esc(f.pair.base.name)} · ${esc(f.pair.tails)}</span><span class="qeta" id="qEta"></span></div>
     <ol class="stages">${STAGES.map((s, i) => `<li data-i="${i}">${s}</li>`).join('')}</ol><div class="qbar"><i id="qBar"></i></div>
-    <div class="qstats"><span><small>Range</small><b id="qRng"></b></span><span><small>Closure</small><b id="qCl"></b></span><span><small>Fuel</small><b id="qFuel"></b></span><span><small>Speed</small><b id="qSpd"></b></span></div>`;
+    <div class="qstats"><span><small>Range</small><b id="qRng"></b></span><span><small>Closure</small><b id="qCl"></b></span><span><small>Fuel</small><b id="qFuel"></b></span><span><small>Missiles</small><b id="qMis"></b></span><span><small>Speed</small><b id="qSpd"></b></span></div>`;
   updInc(true);
 }
 let lastSig = '';
@@ -343,6 +343,7 @@ function updInc(fromBuild) {
     I.talked,
     I.demand,
     !!(f && f.far),
+    f && armsLeft(f.pair),
     !!I.feint,
     !!I.feintDone,
     I.zone && evKey(I.zone),
@@ -375,6 +376,8 @@ function updInc(fromBuild) {
     $('#qRng').textContent = Math.round(dist(f.state === 'launch' ? f.pair.base : f, a)) + ' nm';
     $('#qCl').textContent = f.state === 'dash' ? q.closure + ' kt' : '—';
     $('#qFuel').textContent = Math.round(f.fuel) + '%';
+    $('#qMis').textContent = armsLeft(f.pair) || 'Winchester';
+    $('#qMis').title = armsTxt(f.pair);
     $('#qSpd').textContent =
       f.state === 'launch' ? '—' : f.gs > 600 ? 'M' + (f.gs / 573).toFixed(2) : Math.round(f.gs) + ' kt';
   }
@@ -408,7 +411,7 @@ function renderTrack() {
     $('#accWrap').hidden = true;
     $('#selTitle').textContent = a.pair.cs;
     $('#selSub').textContent = 'Swiss Air Force';
-    el.innerHTML = `<dl class="trk"><dt>Aircraft</dt><dd>2 × ${esc(fType(a.pair).name)} · ${esc(a.pair.tails)}</dd><dt>Base</dt><dd>${esc(a.pair.base.name)}</dd><dt>Task</dt><dd>${esc({ launch: 'Starting up', dash: 'Intercept', escort: 'Escorting target', rtb: 'Returning to base', cap: 'Combat air patrol' }[a.state] || a.state)}</dd><dt>Altitude</dt><dd>${esc(flTxt(a.alt))}</dd><dt>Speed</dt><dd>${a.gs > 600 ? 'Mach ' + (a.gs / 573).toFixed(2) : Math.round(a.gs) + ' kt'}</dd><dt>Fuel</dt><dd>${Math.round(a.fuel)}%</dd></dl>`;
+    el.innerHTML = `<dl class="trk"><dt>Aircraft</dt><dd>2 × ${esc(fType(a.pair).name)} · ${esc(a.pair.tails)}</dd><dt>Base</dt><dd>${esc(a.pair.base.name)}</dd><dt>Task</dt><dd>${esc({ launch: 'Starting up', dash: 'Intercept', escort: 'Escorting target', rtb: 'Returning to base', cap: 'Combat air patrol' }[a.state] || a.state)}</dd><dt>Altitude</dt><dd>${esc(flTxt(a.alt))}</dd><dt>Speed</dt><dd>${a.gs > 600 ? 'Mach ' + (a.gs / 573).toFixed(2) : Math.round(a.gs) + ' kt'}</dd><dt>Fuel</dt><dd>${Math.round(a.fuel)}%</dd><dt>Missiles</dt><dd>${esc(armsTxt(a.pair))}</dd></dl>`;
     return;
   }
   if (a.prim) {

@@ -100,6 +100,24 @@ const F18 = (() => {
   ); // wingtip missile
   both(
     [
+      [-0.4, 3.3, -0.32],
+      [-3.6, 3.3, -0.32],
+      [-3.6, 3.3, -0.62],
+      [-0.4, 3.3, -0.62],
+    ],
+    1,
+  ); // AIM-120 under the wing
+  both(
+    [
+      [-0.9, 3.3, -0.05],
+      [-2.6, 3.3, -0.05],
+      [-2.6, 3.3, -0.32],
+      [-0.9, 3.3, -0.32],
+    ],
+    0,
+  ); // its pylon
+  both(
+    [
       [-5.9, 1.2, 0.15],
       [-7.2, 3.3, 0.1],
       [-8.1, 3.3, 0.1],
@@ -381,9 +399,8 @@ function stageIdx(f) {
     t = S.t;
   return t < T.door0 ? 0 : t < T.eng ? 1 : t < T.taxi ? 2 : t < T.roll ? 3 : 4;
 }
-function jetState(i, f) {
+function jetState(i, f, t = S.t) {
   const T = qraT(f),
-    t = S.t,
     sp = TAXI[i],
     tA = T.taxi + (i ? 14 : 0),
     tB = T.roll + (i ? 3 : 0);
@@ -760,6 +777,38 @@ function drawQRA(c, w, h, C, el, ts) {
       c.stroke();
     });
   }
+  // take-off roll: afterburner light washing over the runway and exhaust haze rolling out behind
+  C.shake = 0;
+  jets.forEach((j, i) => {
+    if (!j.ab) return;
+    const q = P([j.x - 7, j.y, 0]);
+    if (q[2] > 1) {
+      const R = Math.max(10, (14 * FOC) / q[2]),
+        gl = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], R);
+      gl.addColorStop(0, `rgba(215,255,230,${0.3 + night * 0.45})`);
+      gl.addColorStop(1, 'rgba(215,255,230,0)');
+      c.fillStyle = gl;
+      c.beginPath();
+      c.ellipse(q[0], q[1], R, R * 0.32, 0, 0, 7);
+      c.fill();
+    }
+    const tB = T.roll + (i ? 3 : 0);
+    for (let k = 0; k < 24; k++) {
+      const te = tB + k * 0.3,
+        age = t - te;
+      if (age < 0 || age > 6) continue;
+      const e = jetState(i, f, te),
+        q2 = P([e.x - 9 - age * 4, e.y + Math.sin(k * 1.7) * age, e.z + 1.6 + age * 0.9]);
+      if (q2[2] < 1) continue;
+      const r = ((1.1 + age * 1.5) * FOC) / q2[2];
+      c.fillStyle = `rgba(175,200,188,${0.2 * (1 - age / 6) * (0.45 + lum * 0.55)})`;
+      c.beginPath();
+      c.arc(q2[0], q2[1], r, 0, 7);
+      c.fill();
+    }
+    // the closer the roaring jet, the harder the camera mast shakes
+    C.shake = Math.max(C.shake, 3.5 * clamp(1 - Math.abs(j.x) / 45, 0, 1));
+  });
   jets
     .filter(j => !(j.y > 33.5))
     .sort((a, b) => b.y - a.y)
@@ -964,6 +1013,20 @@ function drawDrone(c, L) {
   c.arc(-0.44 * L, 0, 0.06 * L, 0, 7);
   c.fill();
 }
+function drawTgt(c, a, w, h, L, small) {
+  if (a.type === 'FGTR') {
+    c.save();
+    c.translate(-w * 0.12, -h * 0.1);
+    drawJet(c, w * 0.36, false);
+    c.restore();
+    c.save();
+    c.translate(w * 0.1, h * 0.08);
+    drawJet(c, w * 0.36, false);
+    c.restore();
+  } else if (a.type === 'FGTB') drawJet(c, w * 0.5, true);
+  else if (a.type === 'UAV') drawDrone(c, w * 0.6);
+  else drawLiner(c, L, small);
+}
 function drawFlir(c, w, h, C, el, ts) {
   c.fillStyle = '#0b100d';
   c.fillRect(0, 0, w, h);
@@ -981,18 +1044,7 @@ function drawFlir(c, w, h, C, el, ts) {
     y = h * 0.52 + Math.cos(ts / 520) * 5 + Math.cos(ts / 83) * 1;
   c.save();
   c.translate(x, y);
-  if (a.type === 'FGTR') {
-    c.save();
-    c.translate(-w * 0.12, -h * 0.1);
-    drawJet(c, w * 0.36, false);
-    c.restore();
-    c.save();
-    c.translate(w * 0.1, h * 0.08);
-    drawJet(c, w * 0.36, false);
-    c.restore();
-  } else if (a.type === 'FGTB') drawJet(c, w * 0.5, true);
-  else if (a.type === 'UAV') drawDrone(c, w * 0.6);
-  else drawLiner(c, L, small, ts);
+  drawTgt(c, a, w, h, L, small);
   c.restore();
   c.strokeStyle = 'rgba(225,255,235,.85)';
   c.lineWidth = 1.2;
@@ -1013,6 +1065,372 @@ function drawFlir(c, w, h, C, el, ts) {
   camText(c, `VID  ${TYPES[a.type][0].toUpperCase()}`, 10, 24, 18, 'left', '#ffffff');
   camText(c, `${a.reg || ''} · ${flTxt(a.alt)} · ${Math.round(a.gs)} KT`, 10, h - 17, 12, 'left', '#a9d9bf');
 }
+/* ---------- chase camera: the pair climbing away after take-off ---------- */
+const CLOUDS = Array.from({ length: 16 }, (_, i) => [
+  (i * 397) % 1600,
+  ((i * 211) % 500) - 250,
+  500 + ((i * 89) % 700),
+  60 + ((i * 37) % 70),
+]);
+function drawChase(c, w, h, C, el, ts) {
+  const f = C.f,
+    p = f.pair,
+    lum = daylight(),
+    ct = el - 2.6,
+    v = f.sup ? 260 : 190,
+    alt = 250 + ct * 110,
+    bank = Math.sin(ct * 0.55) * 0.22;
+  const cp = [-62, -18 + Math.sin(ct * 0.5) * 4, 11 + Math.sin(ct * 0.37) * 2],
+    fw = V3.norm(V3.sub([-4, 4, 7], cp)),
+    rt = V3.norm(V3.cross(fw, [0, 0, 1])),
+    up = V3.cross(rt, fw);
+  FOC = w / 2 / Math.tan(24 * D2R);
+  const P = q => {
+    const d = V3.sub(q, cp),
+      z = V3.dot(d, fw);
+    return [w / 2 + (V3.dot(d, rt) / z) * FOC, h / 2 - (V3.dot(d, up) / z) * FOC, z];
+  };
+  c.save();
+  c.translate(w / 2, h / 2);
+  c.rotate(bank);
+  c.translate(-w / 2, -h / 2);
+  const hz = P([1e6, 0, -alt])[1];
+  let g = c.createLinearGradient(0, hz - h, 0, hz);
+  g.addColorStop(0, shade([34, 86, 62], lum));
+  g.addColorStop(1, shade([92, 150, 120], lum));
+  c.fillStyle = g;
+  c.fillRect(-w, -h, w * 3, hz + h + 1);
+  c.fillStyle = shade([12, 36, 24], lum);
+  c.fillRect(-w, hz, w * 3, h * 2);
+  // fields scrolling below
+  const cell = 420,
+    off = (ct * v) % cell;
+  for (let gx = 0; gx < 16; gx++)
+    for (let gy = -8; gy < 8; gy++) {
+      const x0 = gx * cell - off - 200,
+        y0 = gy * cell,
+        q = [
+          [x0, y0, -alt],
+          [x0 + cell, y0, -alt],
+          [x0 + cell, y0 + cell, -alt],
+          [x0, y0 + cell, -alt],
+        ].map(P);
+      if (q.some(e => e[2] < 1)) continue;
+      const n = (gx * 7 + gy * 13 + Math.floor((ct * v) / cell) * 7) % 5;
+      c.fillStyle = shade(
+        [
+          [16, 46, 30],
+          [20, 56, 36],
+          [14, 40, 27],
+          [24, 62, 42],
+          [18, 50, 33],
+        ][(n + 5) % 5],
+        lum,
+      );
+      c.beginPath();
+      q.forEach((e, i) => c[i ? 'lineTo' : 'moveTo'](e[0], e[1]));
+      c.closePath();
+      c.fill();
+    }
+  c.fillStyle = shade([22, 62, 42], lum * 0.9);
+  c.beginPath();
+  c.moveTo(-w, hz);
+  for (let i = 0; i <= 24; i++) c.lineTo(-w + (i / 24) * w * 3, hz - (8 + ((i * 53) % 29)) * (h / 300));
+  c.lineTo(w * 2, hz);
+  c.closePath();
+  c.fill();
+  // clouds the pair climbs through
+  const cl = CLOUDS.map(([x, y, z, r]) => ({
+    q: P([((x - ct * v * 1.6) % 1600) + (x - ct * v * 1.6 < 0 ? 1600 : 0) - 150, y, z - alt]),
+    r,
+  })).filter(e => e.q[2] > 8);
+  cl.sort((a, b) => b.q[2] - a.q[2]);
+  for (const { q, r } of cl) {
+    const R = (r * FOC) / q[2],
+      al = Math.min(0.45, Math.max(0, q[2] - 60) / 400) * (0.5 + lum * 0.5),
+      cg = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], R);
+    cg.addColorStop(0, `rgba(225,250,235,${al})`);
+    cg.addColorStop(1, 'rgba(225,250,235,0)');
+    c.fillStyle = cg;
+    c.beginPath();
+    c.ellipse(q[0], q[1], R, R * 0.55, 0, 0, 7);
+    c.fill();
+  }
+  const jets = [
+    { x: 0, y: 0, z: 0, psi: 0, pitch: 0.2, ab: ct < 4.5 ? 1 : 0, eng: 1, gear: 0, model: p.type },
+    {
+      x: -16 + Math.sin(ct * 0.8),
+      y: 12,
+      z: -1.2 + Math.sin(ct * 1.1) * 0.6,
+      psi: 0,
+      pitch: 0.2,
+      ab: ct < 4.8 ? 1 : 0,
+      eng: 1,
+      gear: 0,
+      model: p.type,
+    },
+  ];
+  // wingtip vortices streaming back
+  for (const j of jets)
+    for (const s of [-5.5, 5.5]) {
+      const a = P([j.x - 3, j.y - s, j.z + 1.9 + 0.1]),
+        b = P([j.x - 70, j.y - s, j.z + 1.9 - 12]);
+      if (a[2] < 1 || b[2] < 1) continue;
+      const lg = c.createLinearGradient(a[0], a[1], b[0], b[1]);
+      lg.addColorStop(0, 'rgba(235,255,245,.45)');
+      lg.addColorStop(1, 'rgba(235,255,245,0)');
+      c.strokeStyle = lg;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(a[0], a[1]);
+      c.lineTo(b[0], b[1]);
+      c.stroke();
+    }
+  jets
+    .map(j => ({ j, d: Math.hypot(j.x - cp[0], j.y - cp[1]) }))
+    .sort((a, b) => b.d - a.d)
+    .forEach(({ j }) => drawJet3D(c, P, j, ts, lum));
+  c.restore();
+  C.shake = jets[0].ab ? 1.2 : 0.4;
+  const ftAlt = Math.round((p.base.elev + alt * 3.28) / 100) * 100;
+  camText(c, `CAM 1 · CHASE · ${p.cs}`, 10, 8, 12, 'left');
+  camText(c, jets[0].ab ? 'AFTERBURNER · CLIMBING' : 'CLIMBING', 10, 24, 20, 'left', '#ffffff');
+  camText(c, `+${Math.floor(S.t - f.launchAt)}s`, w - 46, 8, 22, 'right');
+  camText(
+    c,
+    `ALT ${ftAlt} FT · ${f.sup ? 'SUPERSONIC' : 'BUSTER'} · ${armsLeft(p)} MISSILES`,
+    10,
+    h - 17,
+    11,
+    'left',
+    '#a9d9bf',
+  );
+}
+/* ---------- weapon camera: the missile from launch to impact ---------- */
+const DEBRIS = Array.from({ length: 24 }, (_, i) => [((i * 137.5) % 360) * D2R, 0.3 + ((i * 61) % 70) / 100]);
+function drawFox(c, w, h, C, el, ts) {
+  const m = C.m,
+    a = C.ac,
+    gb = !!C.g;
+  c.fillStyle = '#0b100d';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(120,140,130,.08)';
+  for (let i = 0; i < 6; i++) {
+    const x = ((i * 157 + ts / 6) % (w + 200)) - 100;
+    c.beginPath();
+    c.ellipse(w - x, h * (0.15 + i * 0.14), 90, 12, 0, 0, 7);
+    c.fill();
+  }
+  // progress follows the real missile, but never faster than the camera can show it
+  const us = m.gone ? 1 : clamp(1 - dist(m, a) / C.d0, 0, 1);
+  let u = Math.min(us, el / (gb ? 3 : 2.3));
+  if (!m.gone) u = Math.min(u, 0.96);
+  if (u >= 1 && C.imp == null) C.imp = el;
+  const ai = C.imp == null ? -1 : el - C.imp,
+    hitN = m.res === 'hit',
+    miss = m.res === 'miss';
+  const small = a.kind === 'ga',
+    L = w * (small ? 0.3 : 0.42),
+    tx = w * 0.62 + Math.sin(ts / 650) * 6 + (miss && ai >= 0 ? Math.sin(ai * 5) * w * 0.04 : 0),
+    ty = h * 0.42 + Math.cos(ts / 520) * 4 - (miss && ai >= 0 ? ai * h * 0.04 : 0);
+  const s0 = gb ? [w * 0.28, h * 1.1] : [w * 0.02, h * 0.92],
+    k0 = gb ? [w * 0.3, h * 0.15] : [w * 0.32, h * 0.78],
+    aim = m.ir ? [tx - L * 0.42, ty] : [tx, ty + h * 0.02];
+  const at = e => [
+    (1 - e) * (1 - e) * s0[0] + 2 * (1 - e) * e * k0[0] + e * e * aim[0],
+    (1 - e) * (1 - e) * s0[1] + 2 * (1 - e) * e * k0[1] + e * e * aim[1],
+  ];
+  const E = Math.pow(u, 1.3),
+    fade = ai < 0 ? 1 : Math.max(0, 1 - ai / 3);
+  // smoke trail, thick and old at the back, thin and hot at the front
+  for (let i = 1; i <= 32; i++) {
+    const e1 = E * ((i - 1) / 32),
+      e2 = E * (i / 32),
+      p1 = at(e1),
+      p2 = at(e2),
+      age = 1 - i / 32;
+    c.strokeStyle = `rgba(200,215,208,${(0.15 + (1 - age) * 0.4) * fade})`;
+    c.lineWidth = 2 + age * 14 + (ai > 0 ? ai * 4 : 0);
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(p1[0] + Math.sin(i + ts / 400) * age * 4, p1[1]);
+    c.lineTo(p2[0] + Math.sin(i + 1 + ts / 400) * age * 4, p2[1]);
+    c.stroke();
+  }
+  c.lineCap = 'butt';
+  if (gb && el < 1.4) {
+    // the launcher disappears in its own smoke
+    const r = 30 + el * 80,
+      sg = c.createRadialGradient(s0[0], s0[1], 0, s0[0], s0[1], r);
+    sg.addColorStop(0, `rgba(230,240,235,${0.6 * (1 - el / 1.4)})`);
+    sg.addColorStop(1, 'rgba(230,240,235,0)');
+    c.fillStyle = sg;
+    c.beginPath();
+    c.arc(s0[0], s0[1], r, 0, 7);
+    c.fill();
+  }
+  // the target: whole, jinking behind its flares, or breaking apart
+  if (!hitN || ai < 0.06) {
+    c.save();
+    c.translate(tx, ty);
+    drawTgt(c, a, w, h, L, small);
+    c.restore();
+  } else {
+    for (const sd of [-1, 1]) {
+      c.save();
+      c.translate(tx + sd * ai * L * 0.12, ty + ai * ai * h * 0.07 - sd * ai * h * 0.02);
+      c.rotate(sd * ai * 0.45);
+      c.beginPath();
+      c.rect(sd < 0 ? -w : -L * 0.08, -h, w, h * 2);
+      c.clip();
+      drawTgt(c, a, w, h, L, small);
+      c.restore();
+    }
+  }
+  if (miss && ai >= 0)
+    for (let k = 0; k < 10; k++) {
+      const fx = tx - L * 0.4 - ai * L * (0.15 + (k % 4) * 0.08),
+        fy = ty + ai * h * (0.05 + k * 0.025) + ai * ai * h * 0.04,
+        gl = c.createRadialGradient(fx, fy, 0, fx, fy, 12);
+      gl.addColorStop(0, `rgba(255,255,255,${Math.max(0, 1 - ai / 3.5)})`);
+      gl.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gl;
+      c.beginPath();
+      c.arc(fx, fy, 12, 0, 7);
+      c.fill();
+    }
+  // the missile itself, motor burning white hot
+  if (ai < 0 || (miss && ai < 0.5)) {
+    const e = ai < 0 ? E : 1,
+      p0 = at(Math.max(0, e - 0.02)),
+      p1 = at(e),
+      dx = p1[0] - p0[0],
+      dy = p1[1] - p0[1],
+      dl = Math.hypot(dx, dy) || 1,
+      ext = miss && ai >= 0 ? ai * w * 0.9 : 0,
+      mx = p1[0] + (dx / dl) * ext,
+      my = p1[1] + (dy / dl) * ext,
+      fl = 0.8 + 0.2 * Math.sin(ts / 17);
+    const pg = c.createRadialGradient(mx, my, 0, mx, my, 22 * fl);
+    pg.addColorStop(0, 'rgba(255,255,255,1)');
+    pg.addColorStop(0.3, 'rgba(255,255,255,.55)');
+    pg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = pg;
+    c.beginPath();
+    c.arc(mx, my, 22 * fl, 0, 7);
+    c.fill();
+    c.strokeStyle = '#c9d8cf';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(mx, my);
+    c.lineTo(mx + (dx / dl) * 16, my + (dy / dl) * 16);
+    c.stroke();
+    c.lineWidth = 1;
+  }
+  if (miss && ai >= 0.5 && ai < 1.1) {
+    // the missile runs out of energy and self-destructs well clear
+    const p1 = at(1),
+      p0 = at(0.98),
+      dl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1,
+      bx = p1[0] + ((p1[0] - p0[0]) / dl) * w * 0.45,
+      by = p1[1] + ((p1[1] - p0[1]) / dl) * w * 0.45,
+      q = (ai - 0.5) / 0.6;
+    c.strokeStyle = `rgba(255,255,255,${1 - q})`;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(bx, by, 4 + q * 30, 0, 7);
+    c.stroke();
+    c.lineWidth = 1;
+  }
+  C.shake = 0;
+  if (hitN && ai >= 0) {
+    const [ix, iy] = aim;
+    // fireball, burning debris and the smoke it leaves
+    for (let k = 0; k < 7; k++) {
+      const sx = ix + Math.sin(k * 2.1) * L * 0.12 * (1 + ai),
+        sy = iy + Math.cos(k * 1.7) * L * 0.06 * (1 + ai) + ai * h * 0.03,
+        r = L * (0.08 + ai * 0.09),
+        al = Math.max(0, Math.min(1, (ai - 0.3) * 2)) * Math.max(0, 1 - ai / 4) * 0.45;
+      c.fillStyle = `rgba(120,135,128,${al})`;
+      c.beginPath();
+      c.arc(sx, sy, r, 0, 7);
+      c.fill();
+    }
+    const R = L * 0.32 * Math.min(1, ai / 0.25) * (1 + ai * 0.25),
+      al = Math.max(0, 1 - ai / 2.6),
+      fg = c.createRadialGradient(ix, iy, 0, ix, iy, R);
+    fg.addColorStop(0, `rgba(255,255,255,${al})`);
+    fg.addColorStop(0.45, `rgba(235,245,240,${al * 0.8})`);
+    fg.addColorStop(1, 'rgba(160,175,168,0)');
+    c.fillStyle = fg;
+    c.beginPath();
+    c.arc(ix, iy, R, 0, 7);
+    c.fill();
+    for (const [an, sp] of DEBRIS) {
+      const d = sp * L * 0.7 * (1 - Math.exp(-ai * 2.2)),
+        dx = ix + Math.cos(an) * d,
+        dy = iy + Math.sin(an) * d * 0.7 + ai * ai * h * 0.05,
+        dal = Math.max(0, 1 - ai / (2 + sp));
+      c.strokeStyle = `rgba(150,165,158,${dal * 0.5})`;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(ix + Math.cos(an) * d * 0.6, iy + Math.sin(an) * d * 0.42 + ai * ai * h * 0.03);
+      c.lineTo(dx, dy);
+      c.stroke();
+      c.fillStyle = `rgba(255,255,255,${dal})`;
+      c.fillRect(dx - 1.5, dy - 1.5, 3, 3);
+    }
+    const fl = Math.max(0, 1 - ai / 0.3);
+    if (fl > 0) {
+      c.fillStyle = `rgba(255,255,255,${fl * 0.85})`;
+      c.fillRect(0, 0, w, h);
+    }
+    C.shake = 7 * Math.max(0, 1 - ai / 1.3);
+  }
+  // tracking brackets on the target
+  if (!(hitN && ai > 0)) {
+    const bw = L * 0.6,
+      bh = h * 0.2;
+    c.strokeStyle = 'rgba(225,255,235,.85)';
+    c.lineWidth = 1.2;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      c.beginPath();
+      c.moveTo(tx + sx * bw, ty + sy * (bh - 10));
+      c.lineTo(tx + sx * bw, ty + sy * bh);
+      c.lineTo(tx + sx * (bw - 14), ty + sy * bh);
+      c.stroke();
+    }
+  }
+  camText(
+    c,
+    gb ? `${C.g.name.toUpperCase()} · EO TRACKER` : `${C.f ? C.f.pair.cs : ''} · TGT POD · WHT HOT`,
+    10,
+    8,
+    12,
+    'left',
+  );
+  camText(c, `TOF ${(C.imp == null ? el : C.imp).toFixed(1)}s`, w - 46, 8, 14, 'right');
+  if (ai < 0) {
+    if (Math.sin(ts / 120) > -0.3)
+      camText(c, `${m.w || 'GROUND-TO-AIR'} · MISSILE AWAY`, 10, 24, 18, 'left', '#ffffff');
+  } else if (hitN) {
+    if (ai > 0.25) camText(c, 'SPLASH — TARGET DESTROYED', 10, 24, 20, 'left', '#ff8a7e');
+  } else if (miss) camText(c, 'MISS — FLARES, TARGET BROKE AWAY', 10, 24, 16, 'left', '#ffcf5a');
+  camText(
+    c,
+    `${a.reg || (a.hidden ? 'UNKNOWN' : a.cs) || ''} · ${flTxt(a.alt)} · ${Math.round(a.gs)} KT`,
+    10,
+    h - 17,
+    12,
+    'left',
+    '#a9d9bf',
+  );
+}
 function drawCam(ts) {
   const C = S.cam;
   if (!C || !CW || $('#cam').hidden) return;
@@ -1021,17 +1439,25 @@ function drawCam(ts) {
     h = CH,
     el = (performance.now() - C.t) / 1000;
   if (
-    (C.mode === 'air' && el > 7) ||
+    (C.mode === 'air' && el > 9) ||
     (C.mode === 'icpt' && el > 8) ||
-    (C.mode === 'launch' && C.f.state !== 'launch' && C.f.state !== 'dash')
+    (C.mode === 'launch' && C.f.state !== 'launch' && C.f.state !== 'dash') ||
+    (C.mode === 'fox' && ((C.imp != null && el - C.imp > 3.8) || (C.m.gone && !C.m.res) || el > 40))
   ) {
     S.cam = null;
     $('#cam').hidden = true;
     return;
   }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w, h);
+  const sk = C.shake || 0;
+  if (sk) c.translate((Math.random() - 0.5) * sk * 2, (Math.random() - 0.5) * sk * 2);
   if (C.mode === 'icpt') drawFlir(c, w, h, C, el, ts);
+  else if (C.mode === 'fox') drawFox(c, w, h, C, el, ts);
+  else if (C.mode === 'air' && el > 2.6) drawChase(c, w, h, C, el, ts);
   else drawQRA(c, w, h, C, el, ts);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.fillStyle = 'rgba(0,0,0,.16)';
   for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
   for (let i = 0; i < 50; i++) {
